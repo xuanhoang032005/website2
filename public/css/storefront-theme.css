@@ -79,8 +79,9 @@ body:has(.store-topline) .navbar::before { display:none; }
 .navbar-inner > .wishlist-link,.navbar-inner > .compare-link,.navbar-inner > .cart-link,.navbar-inner > #userArea,.navbar-inner > #userMenu,.navbar-inner > .hamburger-nav { order:3; }
 .wishlist-link,.compare-link { width:32px; height:32px; color:#fff; background:transparent; border:0; box-shadow:none; font-size:.95rem; }
 .wishlist-link:hover,.compare-link:hover { background:#333; box-shadow:none; }
-.cart-link { height:34px; padding:0 12px; border-radius:999px; background:#1676d2; box-shadow:none; font-size:.76rem; }
-.cart-link:hover { background:#0f5eae; box-shadow:none; }
+/* Keep cart, guest login and account controls consistent in the shared header. */
+.cart-link,#userArea .btn-login,#userArea .user-dropdown-btn,#userMenu .btn-login,#userMenu .user-dropdown-btn { display:inline-flex; align-items:center; justify-content:center; gap:5px; height:34px; padding:0 12px; border:0; border-radius:999px !important; background:#1676d2; color:#fff !important; box-shadow:none; font-size:.76rem; font-weight:700; line-height:1.6; }
+.cart-link:hover,#userArea .btn-login:hover,#userArea .user-dropdown-btn:hover,#userMenu .btn-login:hover,#userMenu .user-dropdown-btn:hover { background:#0f5eae; box-shadow:none; transform:translateY(-1px); }
 .custom-toast { top:18px !important; right:18px !important; bottom:auto !important; z-index:100100 !important; border-radius:6px !important; box-shadow:0 8px 24px rgba(20,35,50,.16) !important; }
 .custom-toast.success,.custom-toast.info,.custom-toast.warning { background:#1676d2 !important; color:#fff !important; }
 .custom-toast.error { background:#c63d4b !important; color:#fff !important; }
@@ -129,8 +130,7 @@ body:has(.store-topline) .navbar::before { display:none; }
 .products-page .p-price,.products-page .product-price,.promotions-page .p-price { color:#1676d2 !important; }
 .products-page .p-badge,.products-page .product-badge,.promotions-page .p-badge { background:#1676d2 !important; }
 #userArea a,#userMenu a,#userArea button,#userMenu button { border-radius:999px !important; }
-#userArea .btn-login,#userArea .user-dropdown-btn,#userMenu .btn-login,#userMenu .user-dropdown-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:36px; max-width:190px; padding:0 13px; overflow:hidden; border:1px solid rgba(255,255,255,.15); border-radius:10px !important; background:#1676d2; color:#fff !important; box-shadow:0 4px 12px rgba(22,118,210,.2); font-size:.76rem; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
-#userArea .btn-login:hover,#userArea .user-dropdown-btn:hover,#userMenu .btn-login:hover,#userMenu .user-dropdown-btn:hover { background:#0f5eae; box-shadow:none; transform:none; }
+#userArea .btn-login,#userArea .user-dropdown-btn,#userMenu .btn-login,#userMenu .user-dropdown-btn { max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .user-dropdown-menu { border-radius:10px !important; overflow:hidden; }
 .hamburger-nav { color:#fff; }
 .mobile-menu,.hamburger-nav.open { background:#fff; color:#24262a; }
