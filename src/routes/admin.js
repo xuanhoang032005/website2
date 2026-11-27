@@ -11,6 +11,7 @@ const { parseVariantPayload, variantSummary, saveProductVariants } = require('..
 const { adjustOrderStock } = require('../services/inventory');
 const { recordOpeningStock, recordStockMovement } = require('../services/stock-ledger');
 const { recordOrderStatus, getOrderStatusHistory } = require('../services/order-tracking');
+const queue = require('../services/background-jobs');
 const { parseCouponPayload } = require('../core/coupon-validation');
 const { requireAdmin, requireAdminApi } = require('../middleware/auth');
 const { asyncRoute } = require('../core/http-error');
@@ -1095,13 +1096,15 @@ router.put('/orders/:id/status', requireAdmin, async (req, res) => {
         }
         const effectiveCarrier = hasTrackingCarrier ? trackingCarrier : String(order.tracking_carrier || '');
         const effectiveTrackingNumber = hasTrackingNumber ? trackingNumber : String(order.tracking_number || '');
+        const trackingChanged = effectiveCarrier !== String(order.tracking_carrier || '')
+            || effectiveTrackingNumber !== String(order.tracking_number || '');
         if (status === 'shipping' && (!effectiveCarrier || !effectiveTrackingNumber || /^DEMO-/i.test(effectiveTrackingNumber) || /mô phỏng/i.test(effectiveCarrier))) {
             await connection.rollback();
             connection.release();
             return res.status(400).json({ error: 'Nhập đơn vị vận chuyển và mã vận đơn hợp lệ trước khi chuyển sang Đang giao.' });
         }
 
-        if (!statusChanged && !hasTrackingCarrier && !hasTrackingNumber) {
+        if (!statusChanged && !hasTrackingCarrier && !hasTrackingNumber && !statusNote) {
             await connection.rollback();
             connection.release();
             return res.status(400).json({ error: 'Không có thông tin nào cần cập nhật.' });
@@ -1161,7 +1164,7 @@ router.put('/orders/:id/status', requireAdmin, async (req, res) => {
         }
 
         // Pending online chưa giữ hàng; các trường hợp còn lại đã trừ kho.
-        const shouldRestoreStock = status === 'cancelled'
+        const shouldRestoreStock = statusChanged && status === 'cancelled'
             && (order.status !== 'pending' || order.payment_method === 'cod');
         if (shouldRestoreStock) {
             await adjustOrderStock(connection, items, {
@@ -1190,17 +1193,31 @@ router.put('/orders/:id/status', requireAdmin, async (req, res) => {
              WHERE id = ?`,
             [status, status, status, hasTrackingCarrier, trackingCarrier || null, hasTrackingNumber, trackingNumber || null, id]
         );
-        if (statusChanged) {
+        if (statusChanged || statusNote) {
             await recordOrderStatus(connection, {
                 orderId: Number(id), status,
                 note: statusNote || null,
                 changedBy: req.session.user_id
             });
         }
+        const emailQueued = trackingChanged || Boolean(statusNote);
+        if (emailQueued) {
+            const [users] = await connection.query('SELECT id, full_name, email FROM users WHERE id = ?', [order.user_id]);
+            if (!users[0]?.email) throw new Error('Không tìm thấy email khách hàng của đơn hàng.');
+            // Lưu đúng nội dung của lần cập nhật này và chỉ gửi sau khi transaction commit.
+            await queue.enqueue('shipping_update_email', {
+                order: {
+                    id: Number(id), payment_code: order.payment_code, status,
+                    tracking_carrier: effectiveCarrier, tracking_number: effectiveTrackingNumber
+                },
+                user: users[0],
+                note: statusNote
+            }, { connection });
+        }
         await connection.commit();
         connection.release();
         connection = null;
-        res.json({ success: true });
+        res.json({ success: true, email_queued: emailQueued });
     } catch (error) {
         if (connection) {
             await connection.rollback();

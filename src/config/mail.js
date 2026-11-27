@@ -228,6 +228,56 @@ async function sendAdminOrderNotification(order, user, items) {
 }
 
 /**
+ * Gửi thông tin vận chuyển và ghi chú từ quản trị viên cho khách hàng.
+ */
+async function sendShippingUpdateEmail(order, user, note = '') {
+    const siteName = process.env.SITE_NAME || 'AnhTraiStore';
+    const siteUrl = (process.env.SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
+    const orderCode = order.payment_code || order.id;
+    const orderUrl = `${siteUrl}/order/${encodeURIComponent(order.id)}`;
+    const statusText = {
+        pending: 'Chờ xác nhận', confirmed: 'Đã xác nhận', shipping: 'Đang giao hàng',
+        delivered: 'Đã giao hàng', cancelled: 'Đã hủy'
+    };
+    const status = statusText[order.status] || order.status;
+    const carrier = order.tracking_carrier || 'Chưa cập nhật';
+    const trackingNumber = order.tracking_number || 'Chưa cập nhật';
+    const html = `
+        <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#172033;">
+            <div style="padding:20px 24px;background:#007bff;color:#fff;">
+                <h2 style="margin:0;">Cập nhật giao hàng #${escapeHtml(orderCode)}</h2>
+            </div>
+            <div style="padding:24px;border:1px solid #dce5ef;">
+                <p>Xin chào <strong>${escapeHtml(user.full_name || user.email)}</strong>,</p>
+                <p>${escapeHtml(siteName)} vừa cập nhật thông tin đơn hàng của bạn.</p>
+                <p><strong>Mã đơn hàng:</strong> #${escapeHtml(orderCode)}</p>
+                <p><strong>Trạng thái:</strong> ${escapeHtml(status)}</p>
+                <p><strong>Đơn vị vận chuyển:</strong> ${escapeHtml(carrier)}</p>
+                <p><strong>Mã vận đơn:</strong> ${escapeHtml(trackingNumber)}</p>
+                ${note ? `<h3>Ghi chú từ cửa hàng</h3><p style="white-space:pre-wrap;">${escapeHtml(note)}</p>` : ''}
+                <p style="margin-top:24px;"><a href="${escapeHtml(orderUrl)}" style="display:inline-block;padding:11px 18px;background:#007bff;color:#fff;text-decoration:none;border-radius:6px;">Xem chi tiết đơn hàng</a></p>
+            </div>
+        </div>`;
+    const text = [
+        `Xin chào ${user.full_name || user.email},`,
+        `${siteName} vừa cập nhật đơn hàng #${orderCode}.`,
+        `Trạng thái: ${status}`,
+        `Đơn vị vận chuyển: ${carrier}`,
+        `Mã vận đơn: ${trackingNumber}`,
+        ...(note ? [`Ghi chú từ cửa hàng:\n${note}`] : []),
+        `Xem chi tiết đơn hàng: ${orderUrl}`
+    ].join('\n');
+
+    return sendEmail({
+        to: user.email,
+        replyTo: process.env.ORDER_NOTIFICATION_EMAIL || process.env.CONTACT_EMAIL || 'adminanhtrai@gmail.com',
+        subject: `[${siteName}] Cập nhật giao hàng #${orderCode}`,
+        html,
+        text
+    });
+}
+
+/**
  * Gửi mã OTP đặt lại mật khẩu
  */
 async function sendPasswordResetOTP(email, otp, expiresIn) {
@@ -317,6 +367,7 @@ module.exports = {
     testConnection,
     sendOrderEmail,
     sendAdminOrderNotification,
+    sendShippingUpdateEmail,
     sendPasswordResetOTP,
     sendWelcomeEmail
 };

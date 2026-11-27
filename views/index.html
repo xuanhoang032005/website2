@@ -14,7 +14,8 @@
     <link id="uc-chatbox-css" rel="stylesheet" href="/css/chatbox.css?v=5">
     <link rel="stylesheet" href="/css/pages/index.css?v=1">
     <link rel="stylesheet" href="/css/storefront-theme.css?v=17">
-    <link rel="stylesheet" href="/css/pages/home-theme.css?v=1">
+    <link rel="stylesheet" href="/css/pages/home-theme.css?v=20261125-1">
+    <link rel="stylesheet" href="/css/mobile.css?v=20261125-1">
 </head>
 <body>
     <div class="store-topline"><div class="container"><span><i class="bi bi-truck"></i> Giao hàng nhanh · Hỗ trợ khách hàng 24/7</span></div></div>
@@ -23,7 +24,7 @@
         <div class="navbar-inner">
             <a href="/" class="navbar-brand">Anh<span>Trai</span>Store</a>
             <div class="search-wrap">
-                <button class="search-btn"><i class="bi bi-search"></i></button>
+                <button class="search-btn" type="button" aria-label="Tìm kiếm"><i class="bi bi-search"></i></button>
                 <input type="text" id="searchInput" placeholder="Bạn muốn tìm gì hôm nay?" autocomplete="off">
                 <div id="searchSuggest" class="search-suggest"></div>
             </div>
@@ -40,14 +41,14 @@
                 <span class="cart-badge" id="cartBadge">0</span>
             </a>
             <div id="userArea"></div>
-            <button class="hamburger-nav" onclick="openMobileMenu()"><i class="bi bi-list"></i></button>
+            <button class="hamburger-nav" type="button" aria-label="Mở menu" aria-controls="mobileMenu" aria-expanded="false" onclick="openMobileMenu()"><i class="bi bi-list"></i></button>
         </div>
     </nav>
 
     <!-- Mobile Menu Overlay -->
     <div class="hamburger-overlay" id="mobileOverlay" onclick="closeMobileMenu()"></div>
-    <div class="hamburger-nav" id="mobileMenu">
-        <button class="hamburger-close" onclick="closeMobileMenu()"><i class="bi bi-x-lg"></i></button>
+    <div class="hamburger-nav" id="mobileMenu" role="dialog" aria-modal="true" aria-label="Menu điều hướng" aria-hidden="true" inert>
+        <button class="hamburger-close" type="button" aria-label="Đóng menu" onclick="closeMobileMenu()"><i class="bi bi-x-lg"></i></button>
         <div class="mobile-menu-header">
             <span class="navbar-brand">Anh<span>Trai</span>Store</span>
         </div>
@@ -122,7 +123,7 @@
     <!-- Footer -->
     <footer>
         <div class="container">
-            <div style="display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 48px; padding-bottom: 48px;">
+            <div class="footer-grid" style="padding-bottom: 48px;">
                 <div>
                     <div class="footer-brand">AnhTrai<span>Store</span></div>
                     <p class="footer-desc">Đây là website thực tập tốt nghiệp do sinh viên trường Đại học Giao Thông Vận Tải TP.HCM thực hiện. Vui lòng không mua bán, phát sinh giao dịch trên website này.</p>
@@ -154,7 +155,7 @@
         </div>
     </footer>
 
-    <script src="/js/app.js?v=20260930-2"></script>
+    <script src="/js/app.js?v=20261125-1"></script>
     <script>
         let homeProductSets = { new: [], featured: [], deals: [] };
         let homeBannerSlides = [];

@@ -313,7 +313,8 @@
                         <label>Đơn vị vận chuyển<select class="form-control" id="trackingCarrier"><option value="">-- Chọn đơn vị --</option><option value="GHN">GHN</option><option value="GHTK">GHTK</option><option value="Viettel Post">Viettel Post</option><option value="J&amp;T Express">J&amp;T Express</option><option value="Ninja Van">Ninja Van</option><option value="Vietnam Post">Vietnam Post</option><option value="Ahamove">Ahamove</option></select></label>
                         <label>Mã vận đơn<input class="form-control" id="trackingNumber" maxlength="100" value="${escapeHtml(order.tracking_number && !/^DEMO-/i.test(order.tracking_number) ? order.tracking_number : '')}" placeholder="Nhập mã do đơn vị vận chuyển cung cấp"></label>
                     </div>
-                    <label style="display:block;margin-top:12px;">Ghi chú cho khách<textarea class="form-control" id="orderStatusNote" maxlength="500" rows="2" placeholder="Ghi chú sẽ xuất hiện trong lịch sử đơn hàng"></textarea></label>
+                    <label style="display:block;margin-top:12px;">Ghi chú cho khách<textarea class="form-control" id="orderStatusNote" maxlength="500" rows="2" placeholder="Ghi chú được lưu vào lịch sử đơn hàng và gửi qua email cho khách"></textarea></label>
+                    <p style="margin-top:8px;color:var(--gray-500);font-size:0.85rem;">Khách hàng sẽ nhận email khi thay đổi thông tin vận chuyển hoặc thêm ghi chú.</p>
                 </div>
             `;
             
@@ -363,7 +364,7 @@
                 });
                 const data = await res.json();
                 if (res.ok && data.success) {
-                    showAlert('Đã lưu thông tin đơn hàng.', 'success');
+                    showAlert(data.email_queued ? 'Đã lưu thông tin đơn hàng. Email thông báo sẽ được gửi đến khách hàng.' : 'Đã lưu thông tin đơn hàng.', 'success');
                     closeOrderModal();
                     loadOrders();
                 } else {

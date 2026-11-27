@@ -287,9 +287,38 @@ async function main() {
         for (const status of ['confirmed', 'shipping', 'delivered']) {
             expectStatus(await request(reopened.baseUrl, adminCookies, 'PUT', `/admin/orders/${cod.data.order_id}/status`, {
                 status,
-                ...(status === 'shipping' ? { tracking_carrier: 'E2E Express', tracking_number: 'E2E-TRACK-001' } : {})
+                ...(status === 'shipping' ? {
+                    tracking_carrier: 'E2E Express', tracking_number: 'E2E-TRACK-001', status_note: 'Gọi trước khi giao.'
+                } : {})
             }), 200, `admin order transition to ${status}`);
         }
+
+        const shippingJobs = async () => {
+            const [rows] = await pool.query(
+                `SELECT id, payload FROM background_jobs WHERE type = 'shipping_update_email'
+                 AND JSON_UNQUOTE(JSON_EXTRACT(payload, '$.order.id')) = ?`, [String(cod.data.order_id)]
+            );
+            return rows.map(row => ({ ...row, payload: typeof row.payload === 'string' ? JSON.parse(row.payload) : row.payload }));
+        };
+        const [shippingJob] = await shippingJobs();
+        assert.ok(shippingJob, 'shipping update should create a durable email job');
+        assert.equal(shippingJob.payload.user.email, testEmail);
+        assert.equal(shippingJob.payload.note, 'Gọi trước khi giao.');
+        assert.equal(shippingJob.payload.order.tracking_number, 'E2E-TRACK-001');
+        assert.equal(shippingJob.payload.order.status, 'shipping', 'email snapshot must retain the status when tracking was saved');
+        const unchanged = await expectStatus(await request(reopened.baseUrl, adminCookies, 'PUT', `/admin/orders/${cod.data.order_id}/status`, {
+            status: 'delivered', tracking_carrier: 'E2E Express', tracking_number: 'E2E-TRACK-001'
+        }), 200, 'save unchanged tracking');
+        assert.equal(unchanged.email_queued, false);
+        assert.equal((await shippingJobs()).length, 1, 'unchanged tracking must not duplicate the email');
+        const noteOnly = await expectStatus(await request(reopened.baseUrl, adminCookies, 'PUT', `/admin/orders/${cod.data.order_id}/status`, {
+            status: 'delivered', status_note: 'Cảm ơn bạn đã nhận hàng.'
+        }), 200, 'save customer note without changing status');
+        assert.equal(noteOnly.email_queued, true);
+        const notifications = await shippingJobs();
+        assert.equal(notifications.length, 2);
+        assert.ok(notifications.some(job => job.payload.note === 'Cảm ơn bạn đã nhận hàng.'));
+        createdQueueIds.push(...notifications.map(job => job.id));
 
         const orderDetail = await request(reopened.baseUrl, customer, 'GET', `/api/orders/${cod.data.order_id}`);
         expectStatus(orderDetail, 200, 'read delivered order');
@@ -297,6 +326,7 @@ async function main() {
         assert.equal(orderDetail.data.order.tracking_number, 'E2E-TRACK-001');
         assert.ok(Array.isArray(orderDetail.data.status_history), `order detail keys: ${Object.keys(orderDetail.data).join(', ')}`);
         assert.ok(orderDetail.data.status_history.length >= 4);
+        assert.ok(orderDetail.data.status_history.some(entry => entry.note === 'Cảm ơn bạn đã nhận hàng.'));
         const orderItemId = Number(orderDetail.data.items[0].id);
 
         expectStatus(await request(reopened.baseUrl, customer, 'POST', '/api/review', {

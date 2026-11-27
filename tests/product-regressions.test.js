@@ -805,10 +805,11 @@ test('customer chat is session-scoped while admin history is grouped by account'
     assert.match(widget, /currentConversationId = canonicalId/);
 });
 
-function loadRoute(filename, routePath, method, pool) {
+function loadRoute(filename, routePath, method, pool, overrides = {}) {
     const localRequire = createRequire(filename);
     const context = vm.createContext({ module: { exports: {} }, __dirname: path.dirname(filename), console, URL, process,
         require(name) {
+            if (Object.prototype.hasOwnProperty.call(overrides, name)) return overrides[name];
             if (name === '../config/database') return pool;
             if (name === '../services/cloud-storage') return cloudStorageStub;
             if (name === '../config/mail') return { async sendEmail() { return true; } };
@@ -1040,6 +1041,157 @@ test('new orders enqueue independent customer and admin emails from the configur
     assert.match(mail, /ORDER_NOTIFICATION_EMAIL \|\| process\.env\.CONTACT_EMAIL \|\| 'adminanhtrai@gmail\.com'/);
     assert.match(mail, /replyTo: process\.env\.ORDER_NOTIFICATION_EMAIL/);
     assert.match(mail, /SMTP_FROM \|\| process\.env\.SMTP_USER/);
+});
+
+function shippingUpdateFixture({ failEnqueue = false, order: overrides = {}, items = [] } = {}) {
+    const order = {
+        id: 52, user_id: 9, payment_code: 'ATS-52', status: 'confirmed', payment_method: 'cod',
+        tracking_carrier: null, tracking_number: null, ...overrides
+    };
+    const events = [];
+    const jobs = [];
+    const history = [];
+    const connection = {
+        async beginTransaction() { events.push('begin'); },
+        async commit() { events.push('commit'); },
+        async rollback() { events.push('rollback'); },
+        release() { events.push('release'); },
+        async query(sql, params) {
+            if (sql.includes('SELECT * FROM orders')) return [[order]];
+            if (sql.includes('FROM order_items')) return [items];
+            if (sql.includes('UPDATE orders')) { events.push('update'); return [{ affectedRows: 1 }]; }
+            if (sql.includes('INSERT INTO order_status_history')) { history.push(plain(params)); return [{ insertId: 1 }]; }
+            if (sql.includes('FROM users WHERE id = ?')) {
+                assert.deepEqual(plain(params), [order.user_id]);
+                return [[{ id: 9, full_name: 'Khách hàng', email: 'customer@example.com' }]];
+            }
+            if (sql.includes('INSERT INTO background_jobs')) {
+                events.push('enqueue');
+                if (failEnqueue) throw new Error('Queue insert failed');
+                jobs.push({ type: params[1], payload: JSON.parse(params[2]) });
+                return [{ affectedRows: 1 }];
+            }
+            throw new Error('Unexpected shipping update query: ' + sql);
+        }
+    };
+    const route = loadRoute(path.join(root, 'src', 'routes', 'admin.js'), '/orders/:id/status', 'put', {
+        async getConnection() { return connection; }
+    }, { '../services/background-jobs': require('../src/services/background-jobs') });
+    return {
+        events, jobs, history,
+        async update(body) {
+            const res = jsonResponse();
+            await route.stack.at(-1).handle({ params: { id: '52' }, session: { user_id: 1 }, body }, res);
+            return res;
+        }
+    };
+}
+
+test('shipping updates atomically enqueue the customer email with the saved carrier, tracking and note', async () => {
+    const fixture = shippingUpdateFixture();
+    const res = await fixture.update({
+        status: 'shipping', tracking_carrier: '  J&T Express  ', tracking_number: '  TRACK-52  ',
+        status_note: '  Vui lòng nghe máy.\nKiểm tra hàng khi nhận.  '
+    });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.email_queued, true);
+    assert.deepEqual(fixture.events, ['begin', 'update', 'enqueue', 'commit', 'release']);
+    assert.deepEqual(fixture.jobs, [{
+        type: 'shipping_update_email', payload: {
+            order: { id: 52, payment_code: 'ATS-52', status: 'shipping', tracking_carrier: 'J&T Express', tracking_number: 'TRACK-52' },
+            user: { id: 9, full_name: 'Khách hàng', email: 'customer@example.com' },
+            note: 'Vui lòng nghe máy.\nKiểm tra hàng khi nhận.'
+        }
+    }]);
+    assert.deepEqual(fixture.history, [[52, 'shipping', 'Vui lòng nghe máy.\nKiểm tra hàng khi nhận.', 1]]);
+});
+
+test('tracking edits and note-only updates notify the customer without requiring a status change', async () => {
+    for (const body of [
+        { status: 'confirmed', tracking_carrier: 'GHN', tracking_number: 'NEW-52' },
+        { status: 'confirmed', status_note: 'Giao hàng sau 17 giờ.' }
+    ]) {
+        const fixture = shippingUpdateFixture();
+        const res = await fixture.update(body);
+        assert.equal(res.statusCode, 200);
+        assert.equal(res.body.email_queued, true);
+        assert.equal(fixture.jobs.length, 1);
+        assert.equal(fixture.jobs[0].payload.note, body.status_note || '');
+        if (body.status_note) assert.deepEqual(fixture.history, [[52, 'confirmed', body.status_note, 1]]);
+    }
+});
+
+test('unchanged shipping details do not enqueue another email', async () => {
+    const fixture = shippingUpdateFixture({ order: { status: 'shipping', tracking_carrier: 'GHN', tracking_number: 'TRACK-52' } });
+    const res = await fixture.update({ status: 'shipping', tracking_carrier: 'GHN', tracking_number: 'TRACK-52', status_note: '  ' });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.email_queued, false);
+    assert.equal(fixture.jobs.length, 0);
+    assert.equal(fixture.history.length, 0);
+});
+
+test('adding a note to a cancelled order does not restore stock or coupon usage again', async () => {
+    const fixture = shippingUpdateFixture({
+        order: { status: 'cancelled', coupon_code: 'USED' },
+        items: [{ product_id: 7, variant_id: 2, quantity: 1, name: 'Phone' }]
+    });
+    const res = await fixture.update({ status: 'cancelled', status_note: 'Đã ghi nhận yêu cầu hủy của bạn.' });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.email_queued, true);
+    assert.deepEqual(fixture.events, ['begin', 'update', 'enqueue', 'commit', 'release']);
+});
+
+test('invalid shipping details never enqueue mail and queue failures roll back the order update', async () => {
+    const invalid = shippingUpdateFixture();
+    assert.equal((await invalid.update({ status: 'shipping', tracking_carrier: 'GHN', tracking_number: 'DEMO-52' })).statusCode, 400);
+    assert.equal(invalid.jobs.length, 0);
+    assert.ok(invalid.events.includes('rollback'));
+    assert.ok(!invalid.events.includes('commit'));
+
+    const failed = shippingUpdateFixture({ failEnqueue: true });
+    const res = await failed.update({ status: 'shipping', tracking_carrier: 'GHN', tracking_number: 'TRACK-52' });
+    assert.equal(res.statusCode, 500);
+    assert.deepEqual(failed.events, ['begin', 'update', 'enqueue', 'rollback', 'release']);
+    assert.equal(failed.jobs.length, 0);
+    assert.doesNotMatch(res.body.error, /Queue insert failed/);
+});
+
+test('shipping notification email uses the store sender and includes safe HTML and complete plain text', async () => {
+    let sent;
+    const filename = path.join(root, 'src', 'config', 'mail.js');
+    const context = vm.createContext({
+        module: { exports: {} }, console: { log() {}, error() {} },
+        process: { env: {
+            SMTP_USER: 'admin@example.com', SMTP_PASS: 'test-password', SMTP_FROM: 'store@example.com',
+            ORDER_NOTIFICATION_EMAIL: 'admin@example.com', SITE_NAME: 'AnhTraiStore', SITE_URL: 'https://store.example/'
+        } },
+        require(name) {
+            assert.equal(name, 'nodemailer');
+            return { createTransport() { return { async sendMail(options) { sent = options; return {}; } }; } };
+        }
+    });
+    vm.runInContext(fs.readFileSync(filename, 'utf8'), context);
+    const order = { id: 52, payment_code: 'ATS-52', status: 'shipping', tracking_carrier: 'J&T Express', tracking_number: 'TRACK-52' };
+    const user = { full_name: 'Khách <An>', email: 'customer@example.com' };
+    const note = 'Gọi trước 15 phút & chờ xác nhận.\nKhông giao cho <người khác>.';
+    await context.module.exports.sendShippingUpdateEmail(order, user, note);
+    assert.equal(sent.from, '"AnhTraiStore" <store@example.com>');
+    assert.equal(sent.to, user.email);
+    assert.equal(sent.replyTo, 'admin@example.com');
+    assert.match(sent.subject, /ATS-52/);
+    assert.match(sent.html, /J&amp;T Express/);
+    assert.match(sent.html, /Khách &lt;An&gt;/);
+    assert.match(sent.html, /&lt;người khác&gt;/);
+    assert.doesNotMatch(sent.html, /<người khác>/);
+    assert.ok(sent.text.includes(note));
+    assert.match(sent.text, /Đang giao hàng/);
+    assert.match(sent.text, /TRACK-52/);
+    assert.match(sent.text, /https:\/\/store.example\/order\/52/);
+
+    await context.module.exports.sendShippingUpdateEmail({ id: 52, status: 'confirmed' }, user);
+    assert.match(sent.subject, /#52/);
+    assert.match(sent.text, /Chưa cập nhật/);
+    assert.doesNotMatch(sent.html, /Ghi chú từ cửa hàng|undefined|null/);
 });
 
 test('profile dashboard renders live account summary and recent orders', () => {

@@ -29,6 +29,8 @@ queue.register('admin_order_email', deliverEmail(async payload => {
     await mail.sendAdminOrderNotification(data.order, data.user, data.items);
 }));
 
+queue.register('shipping_update_email', deliverEmail(payload => mail.sendShippingUpdateEmail(payload.order, payload.user, payload.note)));
+
 queue.register('password_reset_email', deliverEmail(payload => mail.sendPasswordResetOTP(payload.email, payload.otp, payload.expiresIn)));
 queue.register('welcome_email', deliverEmail(payload => mail.sendWelcomeEmail(payload.user)));
 queue.register('contact_email', deliverEmail(payload => mail.sendEmail(payload)));

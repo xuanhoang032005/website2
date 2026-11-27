@@ -77,6 +77,7 @@ function categoryPriceLink(category, range) {
 
 // Initialize app
 async function initApp() {
+    setupMobileMenu();
     await loadCategoryMenu();
     await loadUserInfo();
     await loadCartBadge();
@@ -455,6 +456,10 @@ function setupSearch() {
     let searchTimer;
 
     if (searchInput) {
+        searchInput.addEventListener('keydown', event => {
+            if (event.key === 'Enter') goSearch();
+        });
+        document.querySelector('.search-btn')?.addEventListener('click', goSearch);
         searchInput.addEventListener('input', function () {
             clearTimeout(searchTimer);
             const q = this.value.trim();
@@ -585,20 +590,73 @@ function setupUserDropdown() {
 }
 
 // Mobile menu
+let mobileMenuPreviousFocus = null;
+let mobileMenuPreviousOverflow = '';
+
+function setupMobileMenu() {
+    const menu = document.getElementById('mobileMenu');
+    if (!menu || menu.dataset.initialized) return;
+    menu.dataset.initialized = 'true';
+    menu.inert = true;
+    menu.setAttribute('aria-hidden', 'true');
+    document.getElementById('mobileSearchInput')?.addEventListener('keydown', event => {
+        if (event.key === 'Enter') goMobileSearch();
+    });
+    menu.addEventListener('click', event => {
+        if (event.target.closest('a[href]')) closeMobileMenu();
+    });
+    document.addEventListener('keydown', event => {
+        if (!menu.classList.contains('active')) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            closeMobileMenu();
+        }
+        if (event.key !== 'Tab') return;
+        const controls = [...menu.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex="0"]')]
+            .filter(control => !control.disabled && control.getClientRects().length);
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first?.focus();
+        }
+    });
+    window.matchMedia('(max-width: 768px)').addEventListener('change', event => {
+        if (!event.matches) closeMobileMenu();
+    });
+}
+
 function openMobileMenu() {
-    var menu = document.getElementById('mobileMenu');
-    var overlay = document.getElementById('mobileOverlay');
-    if (menu) menu.classList.add('active');
-    if (overlay) overlay.classList.add('active');
+    const menu = document.getElementById('mobileMenu');
+    const overlay = document.getElementById('mobileOverlay');
+    if (!menu || menu.classList.contains('active')) return;
+    mobileMenuPreviousFocus = document.activeElement;
+    mobileMenuPreviousOverflow = document.body.style.overflow;
+    menu.inert = false;
+    menu.setAttribute('aria-hidden', 'false');
+    menu.classList.add('active');
+    overlay?.classList.add('active');
+    document.querySelector('[aria-controls="mobileMenu"]')?.setAttribute('aria-expanded', 'true');
     document.body.style.overflow = 'hidden';
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (menu.classList.contains('active')) menu.querySelector('.hamburger-close')?.focus({ preventScroll: true });
+    }));
 }
 
 function closeMobileMenu() {
-    var menu = document.getElementById('mobileMenu');
-    var overlay = document.getElementById('mobileOverlay');
-    if (menu) menu.classList.remove('active');
-    if (overlay) overlay.classList.remove('active');
-    document.body.style.overflow = '';
+    const menu = document.getElementById('mobileMenu');
+    const overlay = document.getElementById('mobileOverlay');
+    if (!menu?.classList.contains('active')) return;
+    menu.classList.remove('active');
+    overlay?.classList.remove('active');
+    mobileMenuPreviousFocus?.focus();
+    menu.inert = true;
+    menu.setAttribute('aria-hidden', 'true');
+    document.querySelector('[aria-controls="mobileMenu"]')?.setAttribute('aria-expanded', 'false');
+    document.body.style.overflow = mobileMenuPreviousOverflow;
 }
 
 // Go search

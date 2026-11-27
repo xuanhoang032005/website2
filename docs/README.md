@@ -28,6 +28,7 @@ AnhTraiStore là đồ án website thương mại điện tử bán điện tho�
 - Quản lý sản phẩm, phiên bản, giá, tồn kho và gallery ảnh; sắp xếp ảnh và chọn ảnh đại diện.
 - Quản lý danh mục, ảnh danh mục, mẫu thông số kỹ thuật và thương hiệu; nhập thông số sản phẩm theo mẫu của danh mục.
 - Xem đơn hàng, cập nhật trạng thái theo đúng luồng nghiệp vụ và nhập đơn vị/mã vận chuyển cùng ghi chú gửi khách.
+- Khi thay đổi đơn vị/mã vận chuyển hoặc thêm ghi chú, hệ thống tự gửi email đến tài khoản khách hàng từ hộp thư cửa hàng đã cấu hình (`SMTP_FROM`/`SMTP_USER`), kèm mã đơn, trạng thái, thông tin vận chuyển và ghi chú. Email được lưu cùng transaction cập nhật đơn và thử lại qua hàng đợi nếu gửi lỗi; lưu lại thông tin không đổi và không có ghi chú mới sẽ không gửi thêm email.
 - Xem, tạo, chỉnh sửa thông tin/vai trò/mật khẩu và xóa người dùng; có xác nhận trước khi xóa.
 - Xem, phản hồi hoặc xóa đánh giá/câu hỏi; xem các báo cáo đánh giá và nội dung cần quản trị viên hỗ trợ.
 - Xem liên hệ từ website và đánh dấu đã đọc.
