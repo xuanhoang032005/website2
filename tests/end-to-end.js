@@ -344,17 +344,26 @@ async function main() {
             const adminRequests = await request(reopened.baseUrl, adminCookies, 'GET', '/api/service-requests/admin/list');
             expectStatus(adminRequests, 200, `admin list ${type} requests`);
             assert.ok(adminRequests.data.requests.some(row => Number(row.id) === Number(submitted.id)));
-            for (const status of ['reviewing', 'approved', 'resolved']) {
+            for (const status of ['reviewing']) {
                 const updated = await expectStatus(await request(reopened.baseUrl, adminCookies, 'PUT', `/api/service-requests/admin/${submitted.id}`, {
                     status, admin_note: `E2E ${status}`
                 }), 200, `${type} transition to ${status}`);
                 assert.equal(updated.email_queued, true);
             }
-            const note = { status: 'resolved', admin_note: 'E2E final customer note' };
+            const note = { status: 'reviewing', admin_note: 'E2E customer note during review' };
             const noteOnly = await expectStatus(await request(reopened.baseUrl, adminCookies, 'PUT', `/api/service-requests/admin/${submitted.id}`, note), 200, 'update after-sales note');
             assert.equal(noteOnly.email_queued, true);
             const unchanged = await expectStatus(await request(reopened.baseUrl, adminCookies, 'PUT', `/api/service-requests/admin/${submitted.id}`, note), 200, 'save unchanged after-sales request');
             assert.equal(unchanged.email_queued, false);
+            for (const status of ['approved', 'resolved']) {
+                const updated = await expectStatus(await request(reopened.baseUrl, adminCookies, 'PUT', `/api/service-requests/admin/${submitted.id}`, {
+                    status, admin_note: `E2E ${status}`
+                }), 200, `${type} transition to ${status}`);
+                assert.equal(updated.email_queued, true);
+            }
+            for (const body of [note, { status: 'resolved', admin_note: 'Attempt to edit a completed request' }, { status: 'resolved', admin_note: 'E2E resolved' }]) {
+                await expectStatus(await request(reopened.baseUrl, adminCookies, 'PUT', `/api/service-requests/admin/${submitted.id}`, body), 409, 'completed after-sales request is locked');
+            }
             const [rows] = await pool.query(
                 `SELECT id, type, payload FROM background_jobs
                  WHERE type IN ('service_request_created_email', 'service_request_update_email')
@@ -368,7 +377,9 @@ async function main() {
             assert.ok(jobs.every(job => job.payload.request.customer_email === testEmail));
             createdQueueIds.push(...jobs.map(job => job.id));
             const myRequests = await request(reopened.baseUrl, customer, 'GET', '/api/service-requests/mine');
-            assert.equal(myRequests.data.requests.find(row => Number(row.id) === Number(submitted.id)).status, 'resolved');
+            const completedRequest = myRequests.data.requests.find(row => Number(row.id) === Number(submitted.id));
+            assert.equal(completedRequest.status, 'resolved');
+            assert.equal(completedRequest.admin_note, 'E2E resolved');
         }
 
         const onlineCart = await request(reopened.baseUrl, customer, 'POST', '/api/cart/add', {

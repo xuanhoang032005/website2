@@ -1705,15 +1705,24 @@ body.admin-shell :is(#brandModal, #categoryModal) .form-control { border-radius:
 body.admin-shell :is(#brandModal, #categoryModal) .btn { border-radius: 12px; }
 body.admin-shell .service-request-card { border-radius: 18px; }
 body.admin-shell .service-admin-note { border-radius: 12px; }
-body.admin-shell .service-admin-controls { align-items: end; padding: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; }
-body.admin-shell .service-admin-field { min-width: 0; }
-body.admin-shell .service-admin-field label { display: block; margin-bottom: 7px; color: #526176; font-size: 12px; font-weight: 650; }
-body.admin-shell .service-admin-controls .form-control { min-height: 42px; border-radius: 12px; }
+body.admin-shell .service-admin-controls { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: end; gap: 7px 16px; padding: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; }
+body.admin-shell .service-admin-field { display: grid; min-width: 0; gap: 7px; }
+body.admin-shell .service-admin-field label { display: block; min-height: 18px; margin: 0; color: #526176; font-size: 12px; line-height: 18px; font-weight: 650; }
+body.admin-shell .service-admin-controls .form-control { height: 44px; min-height: 44px; padding: 10px 12px; border-radius: 12px; line-height: 22px; }
 body.admin-shell .service-admin-controls textarea { resize: vertical; }
-body.admin-shell .service-admin-controls .btn { min-height: 42px; border-radius: 12px; }
-@media (max-width: 640px) {
-    body.admin-shell .service-admin-controls { grid-template-columns: minmax(0, 1fr); padding: 12px; }
-    body.admin-shell .service-admin-controls .btn { width: 100%; justify-content: center; }
+body.admin-shell .service-admin-controls .btn { height: 44px; min-height: 44px; margin: 0; border-radius: 12px; white-space: nowrap; }
+body.admin-shell .service-admin-controls :disabled { color: #526176; background: #edf1f5; border-color: #d8e0e9; opacity: 1; cursor: not-allowed; }
+body.admin-shell .service-form-locked { display: flex; align-items: center; gap: 7px; margin-top: 10px; color: #526176; font-size: 12px; }
+/* Share the label row so wrapped labels and resized notes keep controls aligned. */
+@supports (grid-template-rows: subgrid) {
+    body.admin-shell .service-admin-controls { grid-template-rows: auto auto; align-items: start; }
+    body.admin-shell .service-admin-field { grid-row: span 2; grid-template-rows: subgrid; }
+    body.admin-shell .service-admin-controls .btn { grid-column: 3; grid-row: 2; }
+}
+@media (max-width: 720px) {
+    body.admin-shell .service-admin-controls { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 14px; padding: 12px; }
+    body.admin-shell .service-admin-field { grid-row: auto; grid-template-rows: auto auto; }
+    body.admin-shell .service-admin-controls .btn { grid-column: auto; grid-row: auto; width: 100%; justify-content: center; }
 }
 
 /* Style the opened picker as well as the closed select, including dynamic forms. */

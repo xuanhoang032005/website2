@@ -1360,9 +1360,9 @@ test('every service-request transition and note edit queues the customer snapsho
     for (const type of ['return', 'warranty']) {
         for (const [currentStatus, nextStatus] of [
             ['submitted', 'reviewing'], ['reviewing', 'approved'], ['reviewing', 'rejected'], ['approved', 'resolved'],
-            ['reviewing', 'reviewing'], ['resolved', 'resolved']
+            ['reviewing', 'reviewing']
         ]) {
-            const fixture = serviceRequestFixture({ type, request: { status: currentStatus, resolved_at: currentStatus === 'resolved' ? '2026-11-25 10:00:00' : null } });
+            const fixture = serviceRequestFixture({ type, request: { status: currentStatus } });
             const res = await fixture.update({ status: nextStatus, admin_note: '  Vui lòng mang sản phẩm đến cửa hàng.\nCảm ơn bạn!  ' });
             assert.equal(res.statusCode, 200);
             assert.equal(res.body.email_queued, true);
@@ -1370,7 +1370,6 @@ test('every service-request transition and note edit queues the customer snapsho
             assert.equal(fixture.jobs[0].type, 'service_request_update_email');
             assert.equal(fixture.jobs[0].payload.request.status, nextStatus);
             assert.equal(fixture.jobs[0].payload.request.admin_note, 'Vui lòng mang sản phẩm đến cửa hàng.\nCảm ơn bạn!');
-            if (currentStatus === 'resolved') assert.equal(fixture.request.resolved_at, '2026-11-25 10:00:00');
             if (currentStatus !== nextStatus && ['rejected', 'resolved'].includes(nextStatus)) assert.ok(fixture.request.resolved_at);
         }
     }
@@ -1379,6 +1378,28 @@ test('every service-request transition and note edit queues the customer snapsho
     assert.equal(res.body.email_queued, false);
     assert.deepEqual(unchanged.events, ['begin', 'commit', 'release']);
     assert.equal(unchanged.jobs.length, 0);
+});
+
+test('completed return and warranty requests reject status changes, note changes and repeated saves without sending mail', async () => {
+    for (const type of ['return', 'warranty']) {
+        for (const body of [
+            { status: 'resolved', admin_note: 'Phản hồi mới' },
+            { status: 'reviewing', admin_note: 'Mở lại yêu cầu' },
+            { status: 'resolved', admin_note: 'Đã xử lý xong.' }
+        ]) {
+            const fixture = serviceRequestFixture({ type, request: {
+                status: 'resolved', admin_note: 'Đã xử lý xong.', resolved_at: '2026-11-25 10:00:00'
+            } });
+            const res = await fixture.update(body);
+            assert.equal(res.statusCode, 409);
+            assert.match(res.body.error, /đã hoàn tất/);
+            assert.equal(fixture.request.status, 'resolved');
+            assert.equal(fixture.request.admin_note, 'Đã xử lý xong.');
+            assert.equal(fixture.request.resolved_at, '2026-11-25 10:00:00');
+            assert.equal(fixture.jobs.length, 0);
+            assert.deepEqual(fixture.events, ['begin', 'rollback', 'release']);
+        }
+    }
 });
 
 test('invalid or unauthorized admin updates never notify customers, and email queue failures undo the update', async () => {

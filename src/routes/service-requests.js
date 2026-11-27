@@ -197,6 +197,10 @@ router.put('/admin/:id', requireAdmin, async (req, res) => {
             return res.status(404).json({ success: false, error: 'Không tìm thấy yêu cầu hậu mãi.' });
         }
         const current = requests[0];
+        if (current.status === 'resolved') {
+            await connection.rollback();
+            return res.status(409).json({ success: false, error: 'Yêu cầu đã hoàn tất và không thể chỉnh sửa.' });
+        }
         const statusChanged = current.status !== nextStatus;
         if (statusChanged && !statusTransitions[current.status]?.has(nextStatus)) {
             await connection.rollback();
