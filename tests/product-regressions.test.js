@@ -928,6 +928,88 @@ test('cart and checkout consistently use shipping-method fees', () => {
     assert.match(checkout, /SHIPPING_FEES = \{ standard: 30000, express: 50000 \}/);
 });
 
+test('express delivery arrives before the standard window in every shipping region', () => {
+    const { deliveryEstimate } = require('../public/js/shipping');
+    const now = new Date('2026-11-27T03:00:00Z');
+    const regions = [
+        ['12 Nguyễn Huệ, Phường Bến Nghé, Quận 1, Thành phố Hồ Chí Minh', [2, 3], [1, 1]],
+        ['Quận 10, TP.HCM', [2, 3], [1, 1]],
+        ['Quận 11, Thành phố Hồ Chí Minh', [3, 4], [1, 2]],
+        ['Quận 12, TP HCM', [3, 4], [1, 2]],
+        ['Huyện Củ Chi, TPHCM', [3, 4], [1, 2]],
+        ['Quận Bình Thạnh, Thành phố Hồ Chí Minh', [2, 3], [1, 1]],
+        ['123 Quận 1, Phường 1, Quận 7, Thành phố Hồ Chí Minh', [3, 4], [1, 2]],
+        ['Thành phố Biên Hòa, Tỉnh Đồng Nai', [3, 5], [1, 2]],
+        ['Thành phố Thủ Dầu Một, Tỉnh Bình Dương', [3, 5], [1, 2]],
+        ['Huyện Bến Lức, Tỉnh Long An', [3, 5], [1, 2]],
+        ['Thành phố Tây Ninh, Tỉnh Tây Ninh', [3, 5], [1, 2]],
+        ['Thành phố Vũng Tàu, Tỉnh Bà Rịa - Vũng Tàu', [3, 5], [1, 2]],
+        ['Quận Hoàn Kiếm, Thành phố Hà Nội', [4, 7], [1, 3]],
+        ['Quận Hải Châu, Thành phố Đà Nẵng', [4, 7], [1, 3]],
+        ['123 Đồng Nai, Phường 1, Quận Ninh Kiều, Thành phố Cần Thơ', [4, 7], [1, 3]]
+    ];
+    for (const [address, standardDays, expressDays] of regions) {
+        const standard = deliveryEstimate(address, 'standard', now);
+        const express = deliveryEstimate(address, 'express', now);
+        assert.deepEqual([standard.minDays, standard.maxDays], standardDays, address);
+        assert.deepEqual([express.minDays, express.maxDays], expressDays, address);
+        assert.ok(express.to < standard.from, address);
+    }
+});
+
+test('shipping dates follow the Vietnam calendar across midnight and year boundaries', () => {
+    const { deliveryEstimate, formatDeliveryRange, formatDeliveryDays } = require('../public/js/shipping');
+    const address = 'Quận 1, Thành phố Hồ Chí Minh';
+    const beforeMidnight = deliveryEstimate(address, 'express', new Date('2026-12-31T16:59:59Z'));
+    const afterMidnight = deliveryEstimate(address, 'express', new Date('2026-12-31T17:00:00Z'));
+    assert.equal(beforeMidnight.from, '2027-01-01');
+    assert.equal(afterMidnight.from, '2027-01-02');
+    assert.equal(afterMidnight.to, '2027-01-02');
+    assert.equal(formatDeliveryDays(1, 1), '1 ngày');
+    assert.equal(formatDeliveryDays(2, 3), '2-3 ngày');
+    const options = { weekday: undefined, year: 'numeric' };
+    assert.equal(formatDeliveryRange('2027-01-02', '2027-01-02', options), '02/01/2027');
+    assert.equal(formatDeliveryRange('2027-01-02', '2027-01-03', options), '02/01/2027 - 03/01/2027');
+    assert.equal(formatDeliveryRange('2027-01-01T17:00:00.000Z', '2027-01-01T17:00:00.000Z', options), '02/01/2027');
+});
+
+test('checkout renders the same shipping estimates as the order backend and refreshes the address', () => {
+    const elements = new Map();
+    const context = vm.createContext({
+        window: {},
+        document: {
+            addEventListener() {},
+            getElementById(id) {
+                if (!elements.has(id)) elements.set(id, { textContent: '', innerHTML: '' });
+                return elements.get(id);
+            }
+        },
+        escapeHtml: value => String(value)
+    });
+    const shippingSource = fs.readFileSync(path.join(root, 'public/js/shipping.js'), 'utf8');
+    vm.runInContext(shippingSource, context);
+    context.window.StoreShipping = context.StoreShipping;
+    const checkoutSource = fs.readFileSync(path.join(root, 'public/js/checkout.js'), 'utf8');
+    vm.runInContext(checkoutSource.replace(/\}\)\(\);\s*$/, `
+        globalThis.previewShipping = shipping => { state.shipping = shipping; updateDeliveryEstimates(); };
+    })();`), context);
+    const shipping = { district: 'Quận 1', province: 'Thành phố Hồ Chí Minh', address: 'Quận 1, Thành phố Hồ Chí Minh' };
+    context.previewShipping(shipping);
+    const backend = require('../public/js/shipping');
+    const now = new Date();
+    for (const method of ['standard', 'express']) {
+        const estimate = backend.deliveryEstimate(shipping.address, method, now);
+        const expected = `Dự kiến ${backend.formatDeliveryRange(estimate.from, estimate.to)} (${backend.formatDeliveryDays(estimate.minDays, estimate.maxDays)})`;
+        assert.equal(elements.get(`${method}Estimate`).textContent, expected);
+    }
+    assert.match(elements.get('expressEstimate').textContent, /\(1 ngày\)/);
+    const previousEstimate = elements.get('standardEstimate').textContent;
+    context.previewShipping({ district: 'Quận Hoàn Kiếm', province: 'Thành phố Hà Nội', address: 'Quận Hoàn Kiếm, Thành phố Hà Nội' });
+    assert.notEqual(elements.get('standardEstimate').textContent, previousEstimate);
+    assert.match(elements.get('standardEstimate').textContent, /\(4-7 ngày\)/);
+    assert.match(elements.get('routeEstimate').innerHTML, /Hà Nội/);
+});
+
 test('banner API normalizes numeric positions and localhost links', async () => {
     const pool = { async query() { return [[{
         id: 1, position: '0', link: 'http://localhost:3000/product/53', image_url: '/banner.jpg'

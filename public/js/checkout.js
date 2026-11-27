@@ -3,6 +3,7 @@
 
     const STORE_ADDRESS = '123 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh';
     const SHIPPING_FEES = { standard: 30000, express: 50000 };
+    const { normalizeLocation, deliveryEstimate, formatDeliveryRange, formatDeliveryDays } = window.StoreShipping;
     const state = {
         currentStep: 1,
         cart: null,
@@ -227,7 +228,7 @@
         if (!address) return;
         const normalized = normalizeLocation(address);
         let provinceName = getProvinces().find(name => normalized.includes(normalizeLocation(name)));
-        if (!provinceName && (normalized.includes('tp.hcm') || normalized.includes('tphcm'))) provinceName = 'Thành phố Hồ Chí Minh';
+        if (!provinceName && /\btp\s*hcm\b/.test(normalized)) provinceName = 'Thành phố Hồ Chí Minh';
         if (!provinceName) return;
         const province = document.getElementById('province');
         province.value = provinceName;
@@ -348,31 +349,14 @@
         document.getElementById('continuePayment').disabled = false;
     }
 
-    function normalizeLocation(value) {
-        return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    }
-
-    function deliveryProfile(method) {
-        const location = normalizeLocation(`${state.shipping?.district || ''}, ${state.shipping?.province || ''}`);
-        const isHcm = location.includes('ho chi minh');
-        const isInner = isHcm && ['quan 1', 'quan 3', 'quan 4', 'quan 5', 'quan 10', 'binh thanh', 'phu nhuan'].some(name => location.includes(name));
-        const isNear = ['binh duong', 'dong nai', 'long an', 'tay ninh', 'ba ria'].some(name => location.includes(name));
-        if (method === 'express') return isInner ? [1, 1] : isHcm || isNear ? [1, 2] : [1, 3];
-        return isInner ? [1, 2] : isHcm ? [2, 3] : isNear ? [2, 4] : [3, 6];
-    }
-
-    function dateAfter(days) {
-        const date = new Date();
-        date.setDate(date.getDate() + days);
-        return date.toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit' });
-    }
-
     function updateDeliveryEstimates() {
         if (!state.shipping) return;
-        const standard = deliveryProfile('standard');
-        const express = deliveryProfile('express');
-        document.getElementById('standardEstimate').textContent = `Dự kiến ${dateAfter(standard[0])} - ${dateAfter(standard[1])} (${standard[0]}-${standard[1]} ngày)`;
-        document.getElementById('expressEstimate').textContent = `Dự kiến ${dateAfter(express[0])} - ${dateAfter(express[1])} (${express[0]}-${express[1]} ngày)`;
+        const address = `${state.shipping.district}, ${state.shipping.province}`;
+        const now = new Date();
+        for (const method of ['standard', 'express']) {
+            const estimate = deliveryEstimate(address, method, now);
+            document.getElementById(`${method}Estimate`).textContent = `Dự kiến ${formatDeliveryRange(estimate.from, estimate.to)} (${formatDeliveryDays(estimate.minDays, estimate.maxDays)})`;
+        }
         document.getElementById('routeEstimate').innerHTML = `<i class="bi bi-geo-alt"></i><span><strong>Từ:</strong> ${STORE_ADDRESS}<br><strong>Đến:</strong> ${escapeHtml(state.shipping.address)}</span>`;
     }
 
@@ -504,7 +488,7 @@
         updateSteps(3);
         window.scrollTo({ top: 0, behavior: 'smooth' });
         const provider = state.paymentMethod === 'vnpay' ? 'VNPay' : 'MoMo';
-        document.getElementById('checkoutContent').innerHTML = `<div class="payment-final"><div class="payment-final-card"><div class="payment-final-icon"><i class="bi bi-qr-code-scan"></i></div><h1>Thanh toán qua ${provider}</h1><p>Quét mã QR minh họa để hoàn tất đơn <strong>${escapeHtml(order.payment_code || '#' + order.order_id)}</strong>.</p><div class="final-qr"><img src="/images/qr.jpg" alt="Mã QR thanh toán minh họa"></div><div class="final-amount"><span>Số tiền thanh toán</span><strong>${formatPrice(order.total)}đ</strong></div><div class="demo-warning"><i class="bi bi-info-circle"></i> Đây là giao dịch mô phỏng phục vụ đồ án, không chuyển tiền thật.</div><button type="button" class="continue-payment" id="confirmDemoPayment"><i class="bi bi-check-circle"></i> Xác nhận đã quét mã</button><a class="checkout-back centered" href="/order/${order.order_id}">Xem chi tiết đơn hàng</a></div><aside class="payment-order-recap"><h3>Thông tin đơn hàng</h3><div><span>Mã đơn</span><strong>${escapeHtml(order.payment_code || '#' + order.order_id)}</strong></div><div><span>Hình thức giao</span><strong>${state.shippingMethod === 'express' ? 'Giao nhanh' : 'Giao tiêu chuẩn'}</strong></div><div><span>Phương thức</span><strong>${provider}</strong></div><div><span>Người nhận</span><strong>${escapeHtml(state.shipping.name)}</strong></div><div><span>Địa chỉ</span><strong>${escapeHtml(state.shipping.address)}</strong></div></aside></div>`;
+        document.getElementById('checkoutContent').innerHTML = `<div class="payment-final"><div class="payment-final-card"><div class="payment-final-icon"><i class="bi bi-qr-code-scan"></i></div><h1>Thanh toán qua ${provider}</h1><p>Quét mã QR minh họa để hoàn tất đơn <strong>${escapeHtml(order.payment_code || '#' + order.order_id)}</strong>.</p><div class="final-qr"><img src="/images/qr.jpg" alt="Mã QR thanh toán minh họa"></div><div class="final-amount"><span>Số tiền thanh toán</span><strong>${formatPrice(order.total)}đ</strong></div><div class="demo-warning"><i class="bi bi-info-circle"></i> Đây là giao dịch mô phỏng phục vụ đồ án, không chuyển tiền thật.</div><button type="button" class="continue-payment" id="confirmDemoPayment"><i class="bi bi-check-circle"></i> Xác nhận đã quét mã</button></div><aside class="payment-order-recap"><h3>Thông tin đơn hàng</h3><div><span>Mã đơn</span><strong>${escapeHtml(order.payment_code || '#' + order.order_id)}</strong></div><div><span>Hình thức giao</span><strong>${state.shippingMethod === 'express' ? 'Giao nhanh' : 'Giao tiêu chuẩn'}</strong></div><div><span>Phương thức</span><strong>${provider}</strong></div><div><span>Người nhận</span><strong>${escapeHtml(state.shipping.name)}</strong></div><div><span>Địa chỉ</span><strong>${escapeHtml(state.shipping.address)}</strong></div></aside></div>`;
         document.getElementById('confirmDemoPayment').addEventListener('click', confirmPayment);
     }
 

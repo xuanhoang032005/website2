@@ -5,43 +5,11 @@ const queue = require('../services/job-queue');
 const { adjustOrderStock } = require('../services/inventory');
 const { recordOrderStatus } = require('../services/order-tracking');
 const ordersController = require('../controllers/orders-controller');
+const { deliveryEstimate } = require('../../public/js/shipping');
 
 const ONLINE_PAYMENT_METHODS = ['vnpay', 'momo'];
 const VIP_MIN_DELIVERED_SPEND = 30000000;
 const SHIPPING_METHODS = new Set(['standard', 'express']);
-
-function normalizeLocation(value) {
-    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-}
-
-function deliveryEstimate(address, shippingMethod = 'standard', now = new Date()) {
-    const location = normalizeLocation(address);
-    const isHcm = location.includes('ho chi minh') || location.includes('tp.hcm') || location.includes('tphcm');
-    const isInnerHcm = isHcm && ['quan 1', 'quan 3', 'quan 4', 'quan 5', 'quan 10', 'binh thanh', 'phu nhuan']
-        .some(district => location.includes(district));
-    const isNearHcm = ['binh duong', 'dong nai', 'long an', 'tay ninh', 'ba ria'].some(province => location.includes(province));
-
-    let minDays = isInnerHcm ? 1 : isHcm ? 2 : isNearHcm ? 2 : 3;
-    let maxDays = isInnerHcm ? 2 : isHcm ? 3 : isNearHcm ? 4 : 6;
-    if (shippingMethod === 'express') {
-        minDays = isInnerHcm ? 1 : 1;
-        maxDays = isInnerHcm ? 1 : isHcm || isNearHcm ? 2 : 3;
-    }
-
-    const dateAfter = days => {
-        const date = new Date(now);
-        date.setHours(12, 0, 0, 0);
-        date.setDate(date.getDate() + days);
-        return date.toISOString().slice(0, 10);
-    };
-
-    return {
-        minDays,
-        maxDays,
-        from: dateAfter(minDays),
-        to: dateAfter(maxDays)
-    };
-}
 
 function shippingFeeFor(method) {
     return method === 'express' ? 50000 : 30000;

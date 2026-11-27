@@ -117,6 +117,7 @@
 
     <script src="/socket.io/socket.io.js"></script>
     <script src="/js/app.js?v=20261125-1"></script>
+    <script src="/js/shipping.js?v=20261127-1"></script>
     <script>
         function formatPrice(price) {
             if (!price) return '0';
@@ -314,8 +315,8 @@
             const shippingLabel = order.shipping_method === 'express' ? 'Giao nhanh' : 'Giao tiêu chuẩn';
             const paymentLabel = order.payment_method === 'cod' ? 'Thanh toán khi nhận hàng (COD)' : `Thanh toán qua ${String(order.payment_method || '').toUpperCase()}`;
             const estimateText = order.estimated_delivery_from && order.estimated_delivery_to
-                ? `${new Date(order.estimated_delivery_from).toLocaleDateString('vi-VN')} - ${new Date(order.estimated_delivery_to).toLocaleDateString('vi-VN')}`
-                : `${order.delivery_min_days || 2} - ${order.delivery_max_days || 4} ngày`;
+                ? StoreShipping.formatDeliveryRange(order.estimated_delivery_from, order.estimated_delivery_to, { weekday: undefined, year: 'numeric' })
+                : StoreShipping.formatDeliveryDays(order.delivery_min_days || 2, order.delivery_max_days || 4);
             const statusLabels = {
                 pending: 'Chờ xác nhận', confirmed: 'Đã xác nhận', shipping: 'Đang giao hàng',
                 delivered: 'Đã giao hàng', cancelled: 'Đã hủy'

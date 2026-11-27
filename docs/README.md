@@ -225,6 +225,8 @@ API quản trị sản phẩm, đơn hàng, người dùng, đánh giá/câu h�
 
 - Backend lấy giá, tồn kho từ database và tự tính lại phí vận chuyển, số tiền giảm, tổng thanh toán.
 - Phí vận chuyển tiêu chuẩn (`standard`) là `30.000đ`; giao nhanh (`express`) là `50.000đ`. Backend hiện không tự miễn phí vận chuyển theo giá trị đơn. Thời gian giao dự kiến được tính theo địa chỉ và hình thức giao hàng.
+- Trang sản phẩm, thanh toán và backend dùng chung quy tắc tại `public/js/shipping.js`, tính ngày theo múi giờ Việt Nam. Nội thành TP.HCM: giao nhanh 1 ngày, tiêu chuẩn 2–3 ngày; các quận/huyện TP.HCM còn lại: nhanh 1–2 ngày, tiêu chuẩn 3–4 ngày; tỉnh lân cận (Bình Dương, Đồng Nai, Long An, Tây Ninh, Bà Rịa): nhanh 1–2 ngày, tiêu chuẩn 3–5 ngày; khu vực khác: nhanh 1–3 ngày, tiêu chuẩn 4–7 ngày. Khoảng dự kiến của hai phương thức không chồng ngày; nếu chỉ có một ngày nhận thì chỉ hiển thị ngày đó một lần.
+- Màn hình QR của VNPay/MoMo chỉ có nút “Xác nhận đã quét mã”; sau khi xác nhận thanh toán thành công mới chuyển sang chi tiết đơn hàng.
 - Số lượng phải là số nguyên dương và không vượt quá tồn kho.
 - COD tạo đơn `pending`, trừ kho và ghi nhận coupon ngay khi đặt hàng.
 - VNPay/MoMo tạo đơn `pending` nhưng chưa trừ kho. Nút xác nhận thanh toán mô phỏng chuyển đơn sang `confirmed`, sau đó mới trừ kho và ghi nhận coupon.

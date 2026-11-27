@@ -243,6 +243,7 @@
     </footer>
 
     <script src="/js/vietnam-address.js"></script>
+    <script src="/js/shipping.js?v=20261127-1"></script>
     <script src="/js/app.js?v=20261125-1"></script>
     <script>
         let productData = null;
@@ -751,12 +752,6 @@
             districtSelect.addEventListener('change', () => updateDeliveryEstimate(selectedVariant || productData?.product));
         }
 
-        function deliveryDateAfter(days) {
-            const date = new Date();
-            date.setDate(date.getDate() + days);
-            return date.toLocaleDateString('vi-VN', { weekday:'short', day:'2-digit', month:'2-digit' });
-        }
-
         function updateDeliveryEstimate(item) {
             const result = document.getElementById('deliveryResult');
             const storeNote = document.getElementById('deliveryStoreNote');
@@ -775,12 +770,15 @@
                 result.innerHTML = '<i class="bi bi-geo-alt-fill"></i><div>Chọn khu vực để xem <strong>thời gian nhận hàng dự kiến</strong>.</div>';
                 return;
             }
-            const isMajorCity = /Hà Nội|Hồ Chí Minh|Đà Nẵng/.test(province);
-            const fromDays = isMajorCity ? 1 : 2;
-            const toDays = isMajorCity ? 2 : 4;
             const location = district ? district + ', ' + province : province;
-            const shippingFee = 'Giao tiêu chuẩn 30.000đ · Giao nhanh 50.000đ';
-            result.innerHTML = '<i class="bi bi-check-circle-fill"></i><div><strong>' + escapeHtml(location) + '</strong><br>Dự kiến nhận từ ' + deliveryDateAfter(fromDays) + ' đến ' + deliveryDateAfter(toDays) + ' · ' + shippingFee + '.</div>';
+            const now = new Date();
+            const estimates = ['standard', 'express'].map(method => {
+                const estimate = StoreShipping.deliveryEstimate(location, method, now);
+                const label = method === 'express' ? 'Giao nhanh' : 'Giao tiêu chuẩn';
+                const fee = method === 'express' ? '50.000đ' : '30.000đ';
+                return '<strong>' + label + ':</strong> Dự kiến ' + StoreShipping.formatDeliveryRange(estimate.from, estimate.to) + ' · ' + fee;
+            });
+            result.innerHTML = '<i class="bi bi-check-circle-fill"></i><div><strong>' + escapeHtml(location) + '</strong><br>' + estimates.join('<br>') + '.</div>';
         }
 
         function updateMobilePurchaseBar(item) {
