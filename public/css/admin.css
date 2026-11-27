@@ -1727,3 +1727,46 @@ body.admin-shell .service-admin-controls .btn { min-height: 42px; border-radius:
     body.admin-shell .service-admin-controls { grid-template-columns: minmax(0, 1fr); padding: 12px; }
     body.admin-shell .service-admin-controls .btn { width: 100%; justify-content: center; }
 }
+
+/* Style the opened picker as well as the closed select, including dynamic forms. */
+body.admin-shell select,
+body.admin-shell .modal-body select { border-radius: 12px; }
+
+@supports (appearance: base-select) {
+    body.admin-shell select:not([multiple]):not([size]),
+    body.admin-shell select:not([multiple]):not([size])::picker(select) { appearance: base-select; }
+
+    body.admin-shell select:not([multiple]):not([size]) { align-items: center; gap: 10px; cursor: pointer; }
+    body.admin-shell select::picker-icon { color: #64748b; transition: rotate .18s ease; }
+    body.admin-shell select:open::picker-icon { rotate: 180deg; }
+    body.admin-shell select::picker(select) {
+        max-inline-size: calc(100vw - 24px);
+        max-block-size: min(320px, 45vh);
+        margin-block: 6px;
+        padding: 6px;
+        overflow: auto;
+        overscroll-behavior: contain;
+        color: var(--admin-ink);
+        background: #fff;
+        border: 1px solid #d8dde2;
+        border-radius: 14px;
+        box-shadow: 0 12px 32px rgba(18, 28, 35, .16);
+    }
+    body.admin-shell select option {
+        display: flex;
+        min-block-size: 38px;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 12px;
+        border-radius: 9px;
+        font: inherit;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+    }
+    body.admin-shell select option:checked { color: #087ec2; background: #e7f2fc; font-weight: 650; }
+    body.admin-shell select option:not(:disabled):is(:hover, :focus-visible) { color: #087ec2; background: #edf6ff; outline: none; }
+    body.admin-shell select option::checkmark { order: 1; margin-inline-start: auto; color: #087ec2; }
+    body.admin-shell select option:disabled { color: #94a3b8; cursor: not-allowed; }
+    body.admin-shell select option[hidden] { display: none; }
+}
