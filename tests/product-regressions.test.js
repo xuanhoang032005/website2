@@ -2150,9 +2150,9 @@ test('OpenAI client uses official defaults and hides provider error details', as
             async fetchImpl(url, options) {
                 assert.equal(url, 'https://api.openai.com/v1/chat/completions');
                 assert.equal(JSON.parse(options.body).model, 'gpt-5.6-terra');
-                return { ok: false, status: 401, json: async () => ({ error: { message: 'secret upstream details' } }) };
+                return { ok: false, status: 401, json: async () => ({ error: { code: 'invalid_api_key', message: 'secret upstream details' } }) };
             }
-        }), error => error.code === 'AI_UPSTREAM_ERROR' && error.status === 401 && !error.message.includes('secret'));
+        }), error => error.code === 'AI_UPSTREAM_ERROR' && error.status === 401 && error.upstreamCode === 'invalid_api_key' && !error.message.includes('secret'));
     });
 });
 

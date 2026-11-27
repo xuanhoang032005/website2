@@ -122,6 +122,17 @@ router.post('/ai', chatRateLimit, async (req, res) => {
             return res.status(503).json({ success: false, error: 'Dữ liệu cửa hàng đang tạm gián đoạn. Vui lòng thử lại sau.' });
         }
         console.error('AI Chat error:', error.code || error.name, error.status || '', error.upstreamCode || '');
+        if (error.code === 'AI_UPSTREAM_ERROR') {
+            if (error.status === 401 || error.status === 403) {
+                return res.status(503).json({ success: false, error: 'Kết nối AI chưa được cấp quyền. Vui lòng liên hệ quản trị viên kiểm tra API key và quyền truy cập model.' });
+            }
+            if (error.status === 429) {
+                return res.status(503).json({ success: false, error: 'Dịch vụ AI đã đạt giới hạn sử dụng. Vui lòng thử lại sau hoặc liên hệ quản trị viên kiểm tra hạn mức API.' });
+            }
+            if (error.status === 400 || error.status === 404) {
+                return res.status(503).json({ success: false, error: 'Cấu hình model AI không tương thích. Vui lòng liên hệ quản trị viên kiểm tra model và địa chỉ API.' });
+            }
+        }
         return res.status(502).json({ success: false, error: 'Trợ lý AI đang tạm gián đoạn. Vui lòng thử lại sau.' });
     }
 });

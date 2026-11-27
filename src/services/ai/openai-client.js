@@ -49,6 +49,12 @@ async function request(body, { fetchImpl = globalThis.fetch } = {}) {
             const error = new Error('Dịch vụ AI tạm thời không phản hồi.');
             error.code = 'AI_UPSTREAM_ERROR';
             error.status = response.status;
+            // Keep a bounded machine code for diagnostics; never log provider messages
+            // (they may contain credentials or request content).
+            const upstreamCode = data?.error?.code;
+            if (typeof upstreamCode === 'string' && /^[a-zA-Z0-9_.-]{1,80}$/.test(upstreamCode)) {
+                error.upstreamCode = upstreamCode;
+            }
             throw error;
         }
         if (!data?.choices?.[0]?.message) {
