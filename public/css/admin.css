@@ -679,13 +679,24 @@ body.admin-shell .coupon-discount { color: #4597E7; }
 .inventory-pagination > div { display: flex; gap: 8px; }
 .inventory-increase { color: #047857; font-weight: 700; }
 .inventory-decrease { color: #b91c1c; font-weight: 700; }
-.history-table-scroll { max-height: min(68vh, 760px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #aebed0 #f1f5f9; }
-.history-table-scroll .data-table thead { position: sticky; top: 0; z-index: 3; }
-.history-table-scroll::-webkit-scrollbar { width: 9px; height: 9px; }
-.history-table-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
-.history-table-scroll::-webkit-scrollbar-thumb { background: #aebed0; border: 2px solid #f1f5f9; border-radius: 8px; }
+.history-table-scroll,
+.product-table-scroll,
+.service-request-list { max-height: min(68vh, 760px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #aebed0 #f1f5f9; }
+.history-table-scroll .data-table thead,
+.product-table-scroll .data-table thead { position: sticky; top: 0; z-index: 3; }
+.history-table-scroll::-webkit-scrollbar,
+.product-table-scroll::-webkit-scrollbar,
+.service-request-list::-webkit-scrollbar { width: 9px; height: 9px; }
+.history-table-scroll::-webkit-scrollbar-track,
+.product-table-scroll::-webkit-scrollbar-track,
+.service-request-list::-webkit-scrollbar-track { background: #f1f5f9; }
+.history-table-scroll::-webkit-scrollbar-thumb,
+.product-table-scroll::-webkit-scrollbar-thumb,
+.service-request-list::-webkit-scrollbar-thumb { background: #aebed0; border: 2px solid #f1f5f9; border-radius: 8px; }
 .service-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 16px; }
-.service-request-list { display: grid; gap: 12px; padding: 0 20px 20px; }
+.service-request-list { display: grid; grid-auto-rows: max-content; align-content: start; gap: 12px; padding: 0 20px 20px; }
+.product-table-scroll:focus-visible,
+.service-request-list:focus-visible { outline: 2px solid #1676d2; outline-offset: -2px; }
 .service-request-card { min-width: 0; padding: 16px; border: 1px solid var(--gray-200); border-radius: 8px; background: #fff; }
 .service-request-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
 .service-request-top time, .service-request-customer { color: var(--gray-500); font-size: 12px; }

@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="/css/admin.css?v=20261127-6">
+    <link rel="stylesheet" href="/css/admin.css?v=20261127-7">
 </head>
 <body class="admin-shell">
     <div class="admin-wrapper">
@@ -22,7 +22,7 @@
             <div class="page-content"><div id="alertBox"></div>
                 <section class="card"><div class="card-header"><h2 class="card-title"><i class="fas fa-inbox"></i> Yêu cầu hậu mãi</h2><button type="button" id="refreshRequests" class="btn btn-secondary"><i class="fas fa-rotate"></i> Làm mới</button></div>
                     <div class="service-filters"><button class="filter-btn active" data-status="all">Tất cả</button><button class="filter-btn" data-status="submitted">Mới gửi</button><button class="filter-btn" data-status="reviewing">Đang xem xét</button><button class="filter-btn" data-status="approved">Đã chấp thuận</button><button class="filter-btn" data-status="rejected">Đã từ chối</button><button class="filter-btn" data-status="resolved">Đã hoàn tất</button></div>
-                    <div id="requestsList" class="service-request-list"><div class="empty-state">Đang tải yêu cầu...</div></div>
+                    <div id="requestsList" class="service-request-list" role="region" aria-label="Danh sách yêu cầu đổi trả và bảo hành" tabindex="0"><div class="empty-state">Đang tải yêu cầu...</div></div>
                 </section>
             </div>
         </main>
@@ -191,6 +191,7 @@
             filter = button.dataset.status;
             document.querySelectorAll('.service-filters .filter-btn').forEach(item => item.classList.toggle('active', item === button));
             renderRequests();
+            document.getElementById('requestsList').scrollTop = 0;
         });
         document.addEventListener('DOMContentLoaded', async () => {
             document.getElementById('currentDate').textContent = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
