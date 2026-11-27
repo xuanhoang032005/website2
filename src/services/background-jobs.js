@@ -30,6 +30,8 @@ queue.register('admin_order_email', deliverEmail(async payload => {
 }));
 
 queue.register('shipping_update_email', deliverEmail(payload => mail.sendShippingUpdateEmail(payload.order, payload.user, payload.note)));
+queue.register('service_request_created_email', deliverEmail(payload => mail.sendServiceRequestEmail(payload.request, 'store')));
+queue.register('service_request_update_email', deliverEmail(payload => mail.sendServiceRequestEmail(payload.request, 'customer')));
 
 queue.register('password_reset_email', deliverEmail(payload => mail.sendPasswordResetOTP(payload.email, payload.otp, payload.expiresIn)));
 queue.register('welcome_email', deliverEmail(payload => mail.sendWelcomeEmail(payload.user)));

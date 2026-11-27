@@ -277,6 +277,53 @@ async function sendShippingUpdateEmail(order, user, note = '') {
     });
 }
 
+async function sendServiceRequestEmail(request, audience) {
+    const siteName = process.env.SITE_NAME || 'AnhTraiStore';
+    const siteUrl = (process.env.SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
+    const storeEmail = process.env.CONTACT_EMAIL || process.env.ORDER_NOTIFICATION_EMAIL || process.env.SMTP_USER || 'adminanhtrai@gmail.com';
+    const forStore = audience === 'store';
+    const type = request.request_type === 'return' ? 'đổi trả' : 'bảo hành';
+    const statuses = {
+        submitted: 'Đã tiếp nhận', reviewing: 'Đang xem xét', approved: 'Đã chấp thuận',
+        rejected: 'Đã từ chối', resolved: 'Đã hoàn tất'
+    };
+    const title = `${forStore ? 'Yêu cầu' : 'Cập nhật yêu cầu'} ${type} #${request.id}`;
+    const url = forStore ? `${siteUrl}/admin/service-requests` : `${siteUrl}/order/${encodeURIComponent(request.order_id)}`;
+    const product = [request.product_name, request.ram, request.storage, request.color].filter(Boolean).join(' / ');
+    const intro = forStore
+        ? `${request.customer_name || request.customer_email} vừa gửi yêu cầu ${type}.`
+        : `${siteName} vừa cập nhật yêu cầu ${type} của bạn.`;
+    const details = [
+        ['Mã yêu cầu', `#${request.id}`],
+        ['Mã đơn hàng', request.payment_code || `#${request.order_id}`],
+        ['Khách hàng', request.customer_name || request.customer_email],
+        ['Email', request.customer_email],
+        ['Sản phẩm', product],
+        ['Số lượng', request.quantity],
+        ['Trạng thái', statuses[request.status] || request.status],
+        ['Lý do', request.reason],
+        ...(request.description ? [['Mô tả', request.description]] : []),
+        ...(request.admin_note ? [['Ghi chú từ cửa hàng', request.admin_note]] : [])
+    ];
+    const html = `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#172033;">
+        <div style="padding:24px;background:#1676d2;color:#fff;border-radius:16px 16px 0 0;">
+            <h2 style="margin:0;">${escapeHtml(title)}</h2>
+        </div>
+        <div style="padding:24px;border:1px solid #dce5ef;border-radius:0 0 16px 16px;">
+            <p>${escapeHtml(intro)}</p>
+            ${details.map(([label, value]) => `<p><strong>${escapeHtml(label)}:</strong> <span style="white-space:pre-wrap;">${escapeHtml(value)}</span></p>`).join('')}
+            <p style="margin-top:24px;"><a href="${escapeHtml(url)}" style="display:inline-block;padding:12px 18px;background:#1676d2;color:#fff;text-decoration:none;border-radius:10px;">${forStore ? 'Xem và xử lý yêu cầu' : 'Xem yêu cầu của bạn'}</a></p>
+        </div>
+    </div>`;
+    return sendEmail({
+        to: forStore ? storeEmail : request.customer_email,
+        replyTo: forStore ? request.customer_email : storeEmail,
+        subject: `[${siteName}] ${title}`,
+        html,
+        text: [intro, ...details.map(([label, value]) => `${label}: ${value ?? ''}`), `Xem yêu cầu: ${url}`].join('\n')
+    });
+}
+
 /**
  * Gửi mã OTP đặt lại mật khẩu
  */
@@ -368,6 +415,7 @@ module.exports = {
     sendOrderEmail,
     sendAdminOrderNotification,
     sendShippingUpdateEmail,
+    sendServiceRequestEmail,
     sendPasswordResetOTP,
     sendWelcomeEmail
 };

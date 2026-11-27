@@ -1707,3 +1707,23 @@ body.admin-shell .technical-spec-row .form-label { margin: 0 0 5px; }
 body.admin-shell .technical-spec-row .form-label:not(:first-child) { margin-top: 9px; }
 body.admin-shell .technical-spec-value { display: flex; align-items: center; gap: 8px; }
 body.admin-shell .technical-spec-value .btn { flex: 0 0 36px; width: 36px; height: 36px; padding: 0; }
+
+/* Rounded after-sales forms and catalog dialogs. */
+body.admin-shell :is(#brandModal, #categoryModal) .modal { display: flex; flex-direction: column; border-radius: 24px; }
+body.admin-shell :is(#brandModal, #categoryModal) .modal-header,
+body.admin-shell :is(#brandModal, #categoryModal) .modal-footer { flex: 0 0 auto; }
+body.admin-shell :is(#brandModal, #categoryModal) .modal-body { min-height: 0; overflow-y: auto; }
+body.admin-shell :is(#brandModal, #categoryModal) .form-control { border-radius: 12px; }
+body.admin-shell :is(#brandModal, #categoryModal) .btn { border-radius: 12px; }
+body.admin-shell .service-request-card { border-radius: 18px; }
+body.admin-shell .service-admin-note { border-radius: 12px; }
+body.admin-shell .service-admin-controls { align-items: end; padding: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; }
+body.admin-shell .service-admin-field { min-width: 0; }
+body.admin-shell .service-admin-field label { display: block; margin-bottom: 7px; color: #526176; font-size: 12px; font-weight: 650; }
+body.admin-shell .service-admin-controls .form-control { min-height: 42px; border-radius: 12px; }
+body.admin-shell .service-admin-controls textarea { resize: vertical; }
+body.admin-shell .service-admin-controls .btn { min-height: 42px; border-radius: 12px; }
+@media (max-width: 640px) {
+    body.admin-shell .service-admin-controls { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+    body.admin-shell .service-admin-controls .btn { width: 100%; justify-content: center; }
+}

@@ -336,20 +336,40 @@ async function main() {
             product_id: product.id, rating: 4, comment: 'Duplicate E2E review'
         })).status, 409, 'second review must be rejected');
 
-        const serviceRequest = await request(reopened.baseUrl, customer, 'POST', '/api/service-requests', {
-            order_item_id: orderItemId, request_type: 'warranty', reason: 'E2E warranty check', description: 'Test warranty workflow'
-        });
-        expectStatus(serviceRequest, 201, 'submit warranty request');
-        const adminRequests = await request(reopened.baseUrl, adminCookies, 'GET', '/api/service-requests/admin/list');
-        expectStatus(adminRequests, 200, 'admin list warranty requests');
-        assert.ok(adminRequests.data.requests.some(row => Number(row.id) === Number(serviceRequest.data.id)));
-        for (const status of ['reviewing', 'approved', 'resolved']) {
-            expectStatus(await request(reopened.baseUrl, adminCookies, 'PUT', `/api/service-requests/admin/${serviceRequest.data.id}`, {
-                status, admin_note: `E2E ${status}`
-            }), 200, `warranty transition to ${status}`);
+        for (const type of ['return', 'warranty']) {
+            const submitted = await expectStatus(await request(reopened.baseUrl, customer, 'POST', '/api/service-requests', {
+                order_item_id: orderItemId, request_type: type, reason: `E2E ${type} check`, description: 'Test after-sales workflow'
+            }), 201, `submit ${type} request`);
+            assert.equal(submitted.email_queued, true);
+            const adminRequests = await request(reopened.baseUrl, adminCookies, 'GET', '/api/service-requests/admin/list');
+            expectStatus(adminRequests, 200, `admin list ${type} requests`);
+            assert.ok(adminRequests.data.requests.some(row => Number(row.id) === Number(submitted.id)));
+            for (const status of ['reviewing', 'approved', 'resolved']) {
+                const updated = await expectStatus(await request(reopened.baseUrl, adminCookies, 'PUT', `/api/service-requests/admin/${submitted.id}`, {
+                    status, admin_note: `E2E ${status}`
+                }), 200, `${type} transition to ${status}`);
+                assert.equal(updated.email_queued, true);
+            }
+            const note = { status: 'resolved', admin_note: 'E2E final customer note' };
+            const noteOnly = await expectStatus(await request(reopened.baseUrl, adminCookies, 'PUT', `/api/service-requests/admin/${submitted.id}`, note), 200, 'update after-sales note');
+            assert.equal(noteOnly.email_queued, true);
+            const unchanged = await expectStatus(await request(reopened.baseUrl, adminCookies, 'PUT', `/api/service-requests/admin/${submitted.id}`, note), 200, 'save unchanged after-sales request');
+            assert.equal(unchanged.email_queued, false);
+            const [rows] = await pool.query(
+                `SELECT id, type, payload FROM background_jobs
+                 WHERE type IN ('service_request_created_email', 'service_request_update_email')
+                   AND JSON_UNQUOTE(JSON_EXTRACT(payload, '$.request.id')) = ?`, [String(submitted.id)]
+            );
+            const jobs = rows.map(row => ({ ...row, payload: typeof row.payload === 'string' ? JSON.parse(row.payload) : row.payload }));
+            assert.equal(jobs.length, 5, 'one store notification and four customer updates');
+            assert.equal(jobs.filter(job => job.type === 'service_request_created_email').length, 1);
+            assert.ok(jobs.some(job => job.payload.request.status === 'reviewing'), 'queued email keeps the original update snapshot');
+            assert.ok(jobs.some(job => job.payload.request.admin_note === note.admin_note));
+            assert.ok(jobs.every(job => job.payload.request.customer_email === testEmail));
+            createdQueueIds.push(...jobs.map(job => job.id));
+            const myRequests = await request(reopened.baseUrl, customer, 'GET', '/api/service-requests/mine');
+            assert.equal(myRequests.data.requests.find(row => Number(row.id) === Number(submitted.id)).status, 'resolved');
         }
-        const myRequests = await request(reopened.baseUrl, customer, 'GET', '/api/service-requests/mine');
-        assert.equal(myRequests.data.requests.find(row => Number(row.id) === Number(serviceRequest.data.id)).status, 'resolved');
 
         const onlineCart = await request(reopened.baseUrl, customer, 'POST', '/api/cart/add', {
             product_id: product.id, variant_id: product.variant_id, qty: 1

@@ -35,6 +35,7 @@ AnhTraiStore là đồ án website thương mại điện tử bán điện tho�
 - Tiếp nhận và trả lời hội thoại hỗ trợ realtime; đóng/mở lại hội thoại.
 - Quản lý coupon.
 - Xử lý yêu cầu đổi trả và bảo hành theo trạng thái.
+- Khách gửi yêu cầu đổi trả hoặc bảo hành sẽ tạo email tới hộp thư cửa hàng (`CONTACT_EMAIL`, dự phòng `ORDER_NOTIFICATION_EMAIL` rồi `SMTP_USER`). Khi quản trị viên thay đổi trạng thái hoặc ghi chú, khách nhận email tại địa chỉ của tài khoản, kèm mã yêu cầu, mã đơn, sản phẩm, trạng thái và phản hồi của cửa hàng. Ghi chú cũ được giữ trong form; lưu lại nội dung không đổi không gửi thêm email. Tác vụ email lưu cùng transaction với yêu cầu và được thử lại qua hàng đợi khi SMTP lỗi.
 - Cập nhật tồn kho qua quản lý sản phẩm và xem lịch sử tồn đầu, xuất kho, hoàn kho, điều chỉnh theo từng phiên bản.
 - Quản lý banner trang chủ; banner chính hỗ trợ tối đa 10 ảnh.
 

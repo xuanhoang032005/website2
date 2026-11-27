@@ -1010,6 +1010,215 @@ test('checkout renders the same shipping estimates as the order backend and refr
     assert.match(elements.get('routeEstimate').innerHTML, /Hà Nội/);
 });
 
+function serviceRequestFixture(options = {}) {
+    const events = [];
+    const jobs = [];
+    const cleanedFiles = [];
+    let request = {
+        id: 71, user_id: 9, order_id: 52, order_item_id: 5, request_type: options.type || 'warranty',
+        reason: 'Sản phẩm không hoạt động', description: 'Máy không khởi động.', status: 'submitted', admin_note: null,
+        customer_name: 'Khách hàng', customer_email: 'customer@example.com', payment_code: 'ATS-52',
+        product_name: 'Điện thoại', quantity: 1, ram: '8GB', storage: '128GB', color: 'Đen',
+        resolved_at: null, ...options.request
+    };
+    let before;
+    const connection = {
+        async beginTransaction() { events.push('begin'); before = { ...request }; },
+        async commit() { events.push('commit'); },
+        async rollback() { events.push('rollback'); request = before; },
+        release() { events.push('release'); },
+        async query(sql, values) {
+            if (sql.includes('FROM order_items oi JOIN orders')) {
+                assert.deepEqual(plain(values), [5, 9]);
+                return [options.notOwned ? [] : [{ id: 5, order_id: 52 }]];
+            }
+            if (sql.includes('INSERT INTO service_requests')) {
+                if (options.duplicate) throw Object.assign(new Error('Duplicate'), { code: 'ER_DUP_ENTRY' });
+                events.push('insert');
+                [request.user_id, request.order_id, request.order_item_id, request.request_type, request.reason, request.description] = values;
+                return [{ insertId: request.id }];
+            }
+            if (sql.includes('INSERT INTO service_request_images')) { events.push('images'); return [{}]; }
+            if (sql.includes('FOR UPDATE')) return [options.missing ? [] : [{ ...request }]];
+            if (sql.includes('UPDATE service_requests')) {
+                events.push('update');
+                [request.status, request.admin_note] = values;
+                if (values[2]) request.resolved_at = '2026-11-27 10:00:00';
+                return [{ affectedRows: 1 }];
+            }
+            if (sql.includes('FROM service_requests sr')) return [[{ ...request }]];
+            throw new Error('Unexpected query: ' + sql);
+        }
+    };
+    const pool = { async getConnection() { return connection; } };
+    const overrides = {
+        '../services/cloud-storage': {
+            serviceRequestCloudinaryStorage: cloudStorageStub.productCloudinaryStorage,
+            async destroyUploadedFiles(files) { cleanedFiles.push(files); }
+        },
+        '../services/background-jobs': { async enqueue(type, payload, settings) {
+            events.push('enqueue');
+            assert.equal(settings.connection, connection);
+            if (options.failEnqueue) throw new Error('Queue insert failed');
+            jobs.push({ type, payload: plain(payload) });
+            return 'email-' + jobs.length;
+        } }
+    };
+    const filename = path.join(root, 'src/routes/service-requests.js');
+    return {
+        events, jobs, cleanedFiles, get request() { return request; },
+        route(method, routePath) { return loadRoute(filename, routePath, method, pool, overrides); },
+        async create(body = {}, files = []) {
+            const route = this.route('post', '/');
+            const res = jsonResponse();
+            await route.stack.at(-1).handle({ session: { user_id: 9 }, files, body: {
+                order_item_id: 5, request_type: options.type || 'warranty', reason: '  Máy không hoạt động  ', description: 'Không bật được nguồn.', ...body
+            } }, res);
+            return res;
+        },
+        async update(body) {
+            const route = this.route('put', '/admin/:id');
+            const res = jsonResponse();
+            await route.stack.at(-1).handle({ params: { id: '71' }, session: { user_id: 1, role: 'admin' }, body }, res);
+            return res;
+        }
+    };
+}
+
+test('return and warranty submissions atomically queue store notifications with the saved request', async () => {
+    for (const type of ['return', 'warranty']) {
+        const fixture = serviceRequestFixture({ type });
+        const res = await fixture.create({}, [{ path: 'https://res.cloudinary.com/demo/image.jpg' }]);
+        assert.equal(res.statusCode, 201);
+        assert.equal(res.body.email_queued, true);
+        assert.equal(res.body.email_job_id, 'email-1');
+        assert.deepEqual(fixture.events, ['begin', 'insert', 'images', 'enqueue', 'commit', 'release']);
+        assert.equal(fixture.jobs[0].type, 'service_request_created_email');
+        assert.equal(fixture.jobs[0].payload.request.request_type, type);
+        assert.equal(fixture.jobs[0].payload.request.customer_email, 'customer@example.com');
+        assert.equal(fixture.jobs[0].payload.request.reason, 'Máy không hoạt động');
+        assert.equal(fixture.cleanedFiles.length, 0);
+    }
+});
+
+test('invalid, duplicate and unowned service requests never queue mail; queue failures roll back uploaded requests', async () => {
+    for (const [options, body, status] of [
+        [{}, { reason: '' }, 400], [{ notOwned: true }, {}, 404], [{ duplicate: true }, {}, 409], [{ failEnqueue: true }, {}, 500]
+    ]) {
+        const fixture = serviceRequestFixture(options);
+        const files = [{ path: 'https://res.cloudinary.com/demo/evidence.jpg' }];
+        const res = await fixture.create(body, files);
+        assert.equal(res.statusCode, status);
+        assert.equal(fixture.jobs.length, 0);
+        assert.equal(fixture.cleanedFiles.length, 1);
+        assert.ok(!fixture.events.includes('commit'));
+        if (options.failEnqueue) {
+            assert.deepEqual(fixture.events, ['begin', 'insert', 'images', 'enqueue', 'rollback', 'release']);
+            assert.doesNotMatch(res.body.error, /Queue insert failed/);
+        }
+    }
+});
+
+test('every service-request transition and note edit queues the customer snapshot; unchanged saves do not', async () => {
+    for (const type of ['return', 'warranty']) {
+        for (const [currentStatus, nextStatus] of [
+            ['submitted', 'reviewing'], ['reviewing', 'approved'], ['reviewing', 'rejected'], ['approved', 'resolved'],
+            ['reviewing', 'reviewing'], ['resolved', 'resolved']
+        ]) {
+            const fixture = serviceRequestFixture({ type, request: { status: currentStatus, resolved_at: currentStatus === 'resolved' ? '2026-11-25 10:00:00' : null } });
+            const res = await fixture.update({ status: nextStatus, admin_note: '  Vui lòng mang sản phẩm đến cửa hàng.\nCảm ơn bạn!  ' });
+            assert.equal(res.statusCode, 200);
+            assert.equal(res.body.email_queued, true);
+            assert.deepEqual(fixture.events, ['begin', 'update', 'enqueue', 'commit', 'release']);
+            assert.equal(fixture.jobs[0].type, 'service_request_update_email');
+            assert.equal(fixture.jobs[0].payload.request.status, nextStatus);
+            assert.equal(fixture.jobs[0].payload.request.admin_note, 'Vui lòng mang sản phẩm đến cửa hàng.\nCảm ơn bạn!');
+            if (currentStatus === 'resolved') assert.equal(fixture.request.resolved_at, '2026-11-25 10:00:00');
+            if (currentStatus !== nextStatus && ['rejected', 'resolved'].includes(nextStatus)) assert.ok(fixture.request.resolved_at);
+        }
+    }
+    const unchanged = serviceRequestFixture({ request: { status: 'reviewing', admin_note: 'Đã liên hệ.' } });
+    const res = await unchanged.update({ status: 'reviewing', admin_note: '  Đã liên hệ.  ' });
+    assert.equal(res.body.email_queued, false);
+    assert.deepEqual(unchanged.events, ['begin', 'commit', 'release']);
+    assert.equal(unchanged.jobs.length, 0);
+});
+
+test('invalid or unauthorized admin updates never notify customers, and email queue failures undo the update', async () => {
+    for (const body of [
+        { status: 'resolved' }, { status: 'unknown' }, { status: 'reviewing', admin_note: '<script>' },
+        { status: 'reviewing', admin_note: 'x'.repeat(1001) }, { status: 'reviewing', admin_note: {} }
+    ]) {
+        const fixture = serviceRequestFixture();
+        assert.equal((await fixture.update(body)).statusCode, 400);
+        assert.equal(fixture.jobs.length, 0);
+        assert.ok(!fixture.events.includes('commit'));
+    }
+    const missing = serviceRequestFixture({ missing: true });
+    assert.equal((await missing.update({ status: 'reviewing' })).statusCode, 404);
+    const denied = serviceRequestFixture();
+    const response = jsonResponse();
+    denied.route('put', '/admin/:id').stack[0].handle({ session: { user_id: 9, role: 'customer' }, method: 'PUT' }, response, () => assert.fail('Customer cannot update requests'));
+    assert.equal(response.statusCode, 401);
+    const failed = serviceRequestFixture({ failEnqueue: true });
+    assert.equal((await failed.update({ status: 'reviewing', admin_note: 'Đang kiểm tra.' })).statusCode, 500);
+    assert.equal(failed.request.status, 'submitted');
+    assert.equal(failed.jobs.length, 0);
+    assert.deepEqual(failed.events, ['begin', 'update', 'enqueue', 'rollback', 'release']);
+});
+
+test('service-request workers route saved snapshots to the store or customer', async () => {
+    const handlers = new Map();
+    const sent = [];
+    const context = vm.createContext({ process: { env: {} }, require(name) {
+        if (name === '../config/database') return {};
+        if (name === './job-queue') return { register(type, handler) { handlers.set(type, handler); } };
+        if (name === '../config/mail') return { async sendServiceRequestEmail(request, audience) { sent.push({ request, audience }); } };
+        throw new Error('Unexpected import: ' + name);
+    }, module: { exports: {} } });
+    vm.runInContext(fs.readFileSync(path.join(root, 'src/services/background-jobs.js'), 'utf8'), context);
+    const request = { id: 71, status: 'reviewing', admin_note: 'Ghi chú tại thời điểm cập nhật.' };
+    await handlers.get('service_request_created_email')({ request });
+    await handlers.get('service_request_update_email')({ request });
+    assert.deepEqual(sent, [{ request, audience: 'store' }, { request, audience: 'customer' }]);
+});
+
+test('return and warranty emails reach the right mailbox with safe details, status and customer notes', async () => {
+    const messages = [];
+    const env = { SMTP_USER: 'sender@example.com', SMTP_PASS: 'test-password', SMTP_FROM: 'store@example.com',
+        CONTACT_EMAIL: 'support@example.com', ORDER_NOTIFICATION_EMAIL: 'orders@example.com', SITE_NAME: 'AnhTraiStore', SITE_URL: 'https://store.example/' };
+    const context = vm.createContext({ module: { exports: {} }, console: { log() {}, error() {} }, process: { env }, require(name) {
+        assert.equal(name, 'nodemailer');
+        return { createTransport() { return { async sendMail(options) { messages.push(options); return {}; } }; } };
+    } });
+    vm.runInContext(fs.readFileSync(path.join(root, 'src/config/mail.js'), 'utf8'), context);
+    const request = { id: 71, order_id: 52, payment_code: 'ATS-52', customer_name: 'Khách <An>', customer_email: 'customer@example.com',
+        product_name: 'Phone & tablet', quantity: 1, reason: 'Không lên nguồn', description: 'Lỗi <màn hình>', status: 'reviewing', admin_note: 'Đã nhận máy.\nChờ kiểm tra & phản hồi.' };
+    for (const type of ['return', 'warranty']) {
+        for (const audience of ['store', 'customer']) {
+            await context.module.exports.sendServiceRequestEmail({ ...request, request_type: type }, audience);
+            const email = messages.at(-1);
+            assert.equal(email.from, '"AnhTraiStore" <store@example.com>');
+            assert.equal(email.to, audience === 'store' ? 'support@example.com' : 'customer@example.com');
+            assert.equal(email.replyTo, audience === 'store' ? 'customer@example.com' : 'support@example.com');
+            assert.match(email.subject, type === 'return' ? /đổi trả #71/ : /bảo hành #71/);
+            assert.match(email.html, /Khách &lt;An&gt;/);
+            assert.match(email.html, /Phone &amp; tablet/);
+            assert.match(email.html, /Lỗi &lt;màn hình&gt;/);
+            assert.match(email.text, /ATS-52/);
+            assert.match(email.text, /Đang xem xét/);
+            assert.ok(email.text.includes(request.admin_note));
+            assert.ok(email.html.includes(audience === 'store' ? 'https://store.example/admin/service-requests' : 'https://store.example/order/52'));
+        }
+    }
+    delete env.CONTACT_EMAIL;
+    await context.module.exports.sendServiceRequestEmail(request, 'store');
+    assert.equal(messages.at(-1).to, 'orders@example.com');
+    delete env.ORDER_NOTIFICATION_EMAIL;
+    await context.module.exports.sendServiceRequestEmail(request, 'store');
+    assert.equal(messages.at(-1).to, 'sender@example.com');
+});
+
 test('banner API normalizes numeric positions and localhost links', async () => {
     const pool = { async query() { return [[{
         id: 1, position: '0', link: 'http://localhost:3000/product/53', image_url: '/banner.jpg'

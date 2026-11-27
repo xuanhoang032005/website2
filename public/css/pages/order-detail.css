@@ -600,12 +600,14 @@ body:has(.page-main) { background: #f7fbff; }
 .service-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 10px; }
 .service-request-button { min-height: 32px; padding: 6px 10px; font-size: .68rem; }
 .service-request-status { padding: 5px 8px; color: #43546a; background: #f1f5f9; border-radius: 5px; font-size: .66rem; }
-.service-request-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; margin-top: 9px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 7px; }
+.service-request-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; margin-top: 12px; padding: 18px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; }
 .service-request-form[hidden] { display: none; }
 .service-request-form label { color: #526176; font-size: .68rem; font-weight: 650; }
-.service-request-form input, .service-request-form textarea { width: 100%; padding: 9px 10px; color: #172033; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; font-size: .72rem; }
+.service-request-form input, .service-request-form textarea { width: 100%; min-width: 0; padding: 11px 12px; color: #172033; background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; font: inherit; font-size: .72rem; }
 .service-request-form textarea { resize: vertical; }
-.service-request-form .btn { justify-self: start; }
+.service-request-form .btn { justify-self: start; min-height: 40px; border-radius: 12px; }
+.service-request-form input:focus-visible, .service-request-form textarea:focus-visible { outline: 0; border-color: #1269ed; box-shadow: 0 0 0 3px rgba(18, 105, 237, .12); }
+.service-request-form input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 10px; color: #1269ed; background: #eef5ff; border: 0; border-radius: 8px; cursor: pointer; }
 
 .order-meta-summary { display: grid; grid-template-columns: minmax(0,.8fr) minmax(260px,1.2fr); gap: 20px; }
 .order-meta-summary > div:first-child { display: grid; grid-template-columns: 1fr 1.2fr; align-content: start; gap: 10px 12px; padding: 12px; border: 1px solid #e4eaf0; border-radius: 7px; }
