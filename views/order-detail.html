@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <link rel="stylesheet" href="/css/style.css?v=7">
     <link id="uc-chatbox-css" rel="stylesheet" href="/css/chatbox.css?v=5">
-    <link rel="stylesheet" href="/css/pages/order-detail.css?v=20261127-1">
+    <link rel="stylesheet" href="/css/pages/order-detail.css?v=20261127-2">
     <link rel="stylesheet" href="/css/storefront-theme.css?v=17">
     <link rel="stylesheet" href="/css/mobile.css?v=20261125-1">
 </head>
@@ -157,6 +157,26 @@
         const serviceStatusLabels = {
             submitted: 'Đã tiếp nhận', reviewing: 'Đang xem xét', approved: 'Được chấp thuận',
             rejected: 'Từ chối', resolved: 'Đã hoàn tất'
+        };
+        const serviceRequestReasons = {
+            return: [
+                'Sản phẩm bị lỗi hoặc không hoạt động',
+                'Sản phẩm bị hư hỏng khi nhận hàng',
+                'Giao sai sản phẩm hoặc phiên bản',
+                'Thiếu phụ kiện hoặc bộ phận',
+                'Sản phẩm không đúng mô tả',
+                'Muốn đổi sang sản phẩm khác',
+                'Lý do khác'
+            ],
+            warranty: [
+                'Không lên nguồn hoặc tự tắt máy',
+                'Lỗi màn hình hoặc cảm ứng',
+                'Lỗi pin hoặc sạc',
+                'Lỗi loa, micro hoặc âm thanh',
+                'Lỗi camera',
+                'Lỗi kết nối Wi-Fi, Bluetooth hoặc mạng di động',
+                'Lỗi khác cần kiểm tra bảo hành'
+            ]
         };
 
         async function loadServiceRequests() {
@@ -370,17 +390,24 @@
 
         function toggleServiceForm(orderItemId, type) {
             const container = document.getElementById('serviceForm-' + orderItemId);
-            if (!container) return;
+            const reasons = serviceRequestReasons[type];
+            if (!container || !reasons) return;
             if (!container.hidden && container.dataset.type === type) {
                 container.hidden = true;
                 return;
             }
             container.dataset.type = type;
             container.hidden = false;
+            const detailLabel = type === 'return' ? 'Chi tiết lý do muốn đổi trả' : 'Chi tiết lỗi cần bảo hành';
+            const detailPlaceholder = type === 'return'
+                ? 'Mô tả tình trạng sản phẩm và lý do bạn muốn đổi trả...'
+                : 'Mô tả lỗi gặp phải, thời điểm xuất hiện và cách bạn đã kiểm tra...';
             container.innerHTML = '<label for="serviceReason-' + orderItemId + '">Lý do ' + (type === 'return' ? 'đổi trả' : 'bảo hành') + '</label>' +
-                '<input id="serviceReason-' + orderItemId + '" maxlength="255" placeholder="Nhập lý do" required>' +
-                '<label for="serviceDescription-' + orderItemId + '">Mô tả thêm</label>' +
-                '<textarea id="serviceDescription-' + orderItemId + '" maxlength="2000" rows="3" placeholder="Mô tả tình trạng sản phẩm"></textarea>' +
+                '<select id="serviceReason-' + orderItemId + '" required><option value="" disabled selected>Chọn lý do ' + (type === 'return' ? 'đổi trả' : 'bảo hành') + '</option>' +
+                reasons.map(reason => '<option value="' + escapeAttribute(reason) + '">' + escapeHtml(reason) + '</option>').join('') + '</select>' +
+                '<label for="serviceDescription-' + orderItemId + '">' + detailLabel + '</label>' +
+                '<textarea id="serviceDescription-' + orderItemId + '" maxlength="2000" rows="4" placeholder="' + detailPlaceholder + '" required></textarea>' +
+                '<small class="service-form-hint">Chọn lý do phù hợp và nhập chi tiết để cửa hàng xem xét yêu cầu.</small>' +
                 '<label for="serviceImages-' + orderItemId + '">Ảnh minh chứng (tối đa 4 ảnh, mỗi ảnh 5 MB)</label>' +
                 '<input id="serviceImages-' + orderItemId + '" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple>' +
                 '<button type="button" class="btn btn-primary" onclick="submitServiceRequest(' + orderItemId + ', \'' + type + '\')">Gửi yêu cầu</button>';
@@ -393,7 +420,14 @@
             if (images.length > 4 || images.some(file => file.size > 5 * 1024 * 1024)) {
                 return showToast('Chọn tối đa 4 ảnh, mỗi ảnh không quá 5 MB.', 'error');
             }
-            if (!reason) return showToast('Vui lòng nhập lý do yêu cầu.', 'error');
+            if (!serviceRequestReasons[type]?.includes(reason)) {
+                document.getElementById('serviceReason-' + orderItemId)?.focus();
+                return showToast('Vui lòng chọn lý do yêu cầu.', 'error');
+            }
+            if (!description) {
+                document.getElementById('serviceDescription-' + orderItemId)?.focus();
+                return showToast('Vui lòng nhập chi tiết lỗi hoặc lý do yêu cầu.', 'error');
+            }
             try {
                 const body = new FormData();
                 body.append('order_item_id', String(orderItemId));

@@ -1178,6 +1178,74 @@ test('checkout renders the same shipping estimates as the order backend and refr
     assert.match(elements.get('routeEstimate').innerHTML, /Hà Nội/);
 });
 
+function customerServiceFormFixture() {
+    const elements = new Map();
+    const notices = [];
+    const requests = [];
+    const document = {
+        addEventListener() {},
+        getElementById(id) {
+            if (!elements.has(id)) elements.set(id, { value: '', files: [], hidden: true, dataset: {}, innerHTML: '', focus() { this.focused = true; } });
+            return elements.get(id);
+        }
+    };
+    const html = fs.readFileSync(path.join(root, 'views/order-detail.html'), 'utf8');
+    const source = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
+        .map(match => match[1]).find(script => script.includes('function toggleServiceForm'));
+    const context = vm.createContext({ document, window: {}, FormData: class {
+        constructor() { this.entries = []; }
+        append(key, value) { this.entries.push([key, value]); }
+    }, fetch: async (url, options) => {
+        requests.push({ url, entries: options.body.entries });
+        return { ok: true, async json() { return { success: true }; } };
+    } });
+    vm.runInContext(source, context);
+    context.captureNotice = (message, type) => notices.push({ message, type });
+    vm.runInContext('globalThis.escapeHtml = escapeAttribute; showToast = captureNotice; loadOrder = () => {};', context);
+    return { notices, requests, el: id => document.getElementById(id), run: source => vm.runInContext(source, context) };
+}
+
+test('customer service forms offer distinct reasons for returns and warranty and require written details', () => {
+    const form = customerServiceFormFixture();
+    form.run("toggleServiceForm(5, 'return')");
+    const returnMarkup = form.el('serviceForm-5').innerHTML;
+    assert.match(returnMarkup, /<select id="serviceReason-5" required>/);
+    assert.match(returnMarkup, /Giao sai sản phẩm hoặc phiên bản/);
+    assert.match(returnMarkup, /Lý do khác/);
+    assert.match(returnMarkup, /<textarea[^>]*required>/);
+    assert.match(returnMarkup, /Chi tiết lý do muốn đổi trả/);
+    assert.doesNotMatch(returnMarkup, /<input id="serviceReason/);
+    form.run("toggleServiceForm(5, 'warranty')");
+    assert.match(form.el('serviceForm-5').innerHTML, /Lỗi pin hoặc sạc/);
+    assert.match(form.el('serviceForm-5').innerHTML, /Chi tiết lỗi cần bảo hành/);
+    assert.doesNotMatch(form.el('serviceForm-5').innerHTML, /Giao sai sản phẩm hoặc phiên bản/);
+});
+
+test('customer request submission blocks missing selections or details and sends the selected label with trimmed details', async () => {
+    for (const type of ['return', 'warranty']) {
+        const form = customerServiceFormFixture();
+        form.run(`toggleServiceForm(5, '${type}')`);
+        const reason = form.run(`serviceRequestReasons['${type}'][0]`);
+        await form.run(`submitServiceRequest(5, '${type}')`);
+        assert.equal(form.requests.length, 0);
+        assert.match(form.notices.at(-1).message, /chọn lý do/);
+        assert.equal(form.el('serviceReason-5').focused, true);
+        form.el('serviceReason-5').value = reason;
+        form.el('serviceDescription-5').value = '   ';
+        await form.run(`submitServiceRequest(5, '${type}')`);
+        assert.equal(form.requests.length, 0);
+        assert.match(form.notices.at(-1).message, /nhập chi tiết/);
+        assert.equal(form.el('serviceDescription-5').focused, true);
+        form.el('serviceDescription-5').value = '  Máy không khởi động sau khi sạc đầy.  ';
+        await form.run(`submitServiceRequest(5, '${type}')`);
+        assert.equal(form.requests.length, 1);
+        assert.equal(form.requests[0].url, '/api/service-requests');
+        assert.deepEqual(Object.fromEntries(form.requests[0].entries), {
+            order_item_id: '5', request_type: type, reason, description: 'Máy không khởi động sau khi sạc đầy.'
+        });
+    }
+});
+
 function serviceRequestFixture(options = {}) {
     const events = [];
     const jobs = [];
@@ -1271,7 +1339,8 @@ test('return and warranty submissions atomically queue store notifications with 
 
 test('invalid, duplicate and unowned service requests never queue mail; queue failures roll back uploaded requests', async () => {
     for (const [options, body, status] of [
-        [{}, { reason: '' }, 400], [{ notOwned: true }, {}, 404], [{ duplicate: true }, {}, 409], [{ failEnqueue: true }, {}, 500]
+        [{}, { reason: '' }, 400], [{}, { description: '   ' }, 400], [{}, { description: null }, 400],
+        [{ notOwned: true }, {}, 404], [{ duplicate: true }, {}, 409], [{ failEnqueue: true }, {}, 500]
     ]) {
         const fixture = serviceRequestFixture(options);
         const files = [{ path: 'https://res.cloudinary.com/demo/evidence.jpg' }];

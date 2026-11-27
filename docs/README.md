@@ -18,7 +18,7 @@ AnhTraiStore là đồ án website thương mại điện tử bán điện tho�
 - Xem lịch sử, chi tiết, tiến trình trạng thái theo thời gian, mã vận đơn và hủy đơn đang chờ xác nhận.
 - Đánh giá sản phẩm trong đơn đã giao; người mua được sửa đánh giá và báo cáo đánh giá khác.
 - Đặt nhiều câu hỏi trên trang sản phẩm sau khi đăng nhập; nhận trả lời về thông số, giá, tồn kho hoặc ưu đãi. Câu hỏi thiếu dữ liệu hoặc cần tư vấn thêm được đánh dấu để quản trị viên hỗ trợ.
-- Yêu cầu đổi trả hoặc bảo hành từ sản phẩm trong đơn đã giao, đính kèm tối đa 4 ảnh và theo dõi trạng thái xử lý.
+- Yêu cầu đổi trả hoặc bảo hành từ sản phẩm trong đơn đã giao: chọn lý do có sẵn theo từng loại yêu cầu, nhập chi tiết lỗi/lý do (bắt buộc), đính kèm tối đa 4 ảnh và theo dõi trạng thái xử lý.
 - Gửi liên hệ và chat hai chiều với quản trị viên qua Socket.IO.
 - Chat với trợ lý AI để tìm/tư vấn sản phẩm, kiểm tra tồn kho, xem chính sách và tra cứu đơn của tài khoản đang đăng nhập.
 

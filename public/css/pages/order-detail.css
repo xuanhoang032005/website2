@@ -603,11 +603,19 @@ body:has(.page-main) { background: #f7fbff; }
 .service-request-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; margin-top: 12px; padding: 18px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; }
 .service-request-form[hidden] { display: none; }
 .service-request-form label { color: #526176; font-size: .68rem; font-weight: 650; }
-.service-request-form input, .service-request-form textarea { width: 100%; min-width: 0; padding: 11px 12px; color: #172033; background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; font: inherit; font-size: .72rem; }
+.service-request-form input, .service-request-form select, .service-request-form textarea { width: 100%; min-width: 0; padding: 11px 12px; color: #172033; background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; font: inherit; font-size: .72rem; }
+.service-request-form select { cursor: pointer; }
+.service-request-form .service-form-hint { color: #526176; font-size: .68rem; line-height: 1.5; }
 .service-request-form textarea { resize: vertical; }
 .service-request-form .btn { justify-self: start; min-height: 40px; border-radius: 12px; }
-.service-request-form input:focus-visible, .service-request-form textarea:focus-visible { outline: 0; border-color: #1269ed; box-shadow: 0 0 0 3px rgba(18, 105, 237, .12); }
+.service-request-form input:focus-visible, .service-request-form select:focus-visible, .service-request-form textarea:focus-visible { outline: 0; border-color: #1269ed; box-shadow: 0 0 0 3px rgba(18, 105, 237, .12); }
 .service-request-form input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 10px; color: #1269ed; background: #eef5ff; border: 0; border-radius: 8px; cursor: pointer; }
+@supports (appearance: base-select) {
+    .service-request-form select, .service-request-form select::picker(select) { appearance: base-select; }
+    .service-request-form select::picker(select) { max-width: calc(100vw - 24px); max-height: min(320px, 45vh); margin-block: 6px; padding: 6px; overflow: auto; color: #172033; background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; box-shadow: 0 12px 32px rgba(18, 28, 35, .14); }
+    .service-request-form select option { padding: 10px 12px; border-radius: 9px; white-space: normal; overflow-wrap: anywhere; }
+    .service-request-form select option:checked, .service-request-form select option:not(:disabled):hover { color: #1269ed; background: #eef5ff; }
+}
 
 .order-meta-summary { display: grid; grid-template-columns: minmax(0,.8fr) minmax(260px,1.2fr); gap: 20px; }
 .order-meta-summary > div:first-child { display: grid; grid-template-columns: 1fr 1.2fr; align-content: start; gap: 10px 12px; padding: 12px; border: 1px solid #e4eaf0; border-radius: 7px; }

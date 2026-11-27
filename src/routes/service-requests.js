@@ -74,7 +74,7 @@ router.post('/', requireLogin, imageUpload.array('images', 4), async (req, res) 
     const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
     const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
     if (!Number.isSafeInteger(orderItemId) || orderItemId < 1 || !requestTypes.has(type) ||
-        !reason || reason.length > 255 || description.length > 2000 || /[<>]/.test(reason + description)) {
+        !reason || reason.length > 255 || !description || description.length > 2000 || /[<>]/.test(reason + description)) {
         await destroyUploadedFiles(req.files);
         return res.status(400).json({ success: false, error: 'Thông tin yêu cầu đổi trả hoặc bảo hành không hợp lệ.' });
     }
