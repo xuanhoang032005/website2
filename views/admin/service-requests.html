@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="/css/admin.css?v=20261127-7">
+    <link rel="stylesheet" href="/css/admin.css?v=20261128-1">
 </head>
 <body class="admin-shell">
     <div class="admin-wrapper">
@@ -109,12 +109,10 @@
                 const imageMarkup = images.length ? '<div class="service-request-images">' + images.map((url, index) => '<button type="button" class="service-image-thumbnail" data-request-image="' + Number(item.id) + '" data-image-index="' + index + '" aria-haspopup="dialog" aria-controls="serviceImageViewer" aria-label="Xem ảnh minh chứng ' + (index + 1) + '"><img src="' + escapeHtml(url) + '" alt="Ảnh minh chứng ' + (index + 1) + '" loading="lazy"></button>').join('') + '</div>' : '';
                 const choices = transitions[item.status] || [];
                 const locked = item.status === 'resolved';
-                const disabled = locked ? ' disabled' : '';
-                const controls = '<form class="service-admin-controls" onsubmit="event.preventDefault(); updateRequest(' + item.id + ')">' +
-                    '<div class="service-admin-field"><label for="status-' + item.id + '">Trạng thái xử lý</label><select id="status-' + item.id + '" class="form-control"' + disabled + '><option value="' + escapeHtml(item.status) + '">' + labels[item.status] + ' (hiện tại)</option>' + choices.map(status => '<option value="' + status + '">' + labels[status] + '</option>').join('') + '</select></div>' +
-                    '<div class="service-admin-field"><label for="note-' + item.id + '">Ghi chú gửi khách qua email</label><textarea id="note-' + item.id + '" class="form-control" maxlength="1000" rows="1" placeholder="Nhập nội dung phản hồi khách hàng"' + disabled + '>' + escapeHtml(item.admin_note || '') + '</textarea></div>' +
-                    '<button type="submit" id="saveRequest-' + item.id + '" class="btn btn-primary"' + disabled + '><i class="fas ' + (locked ? 'fa-lock' : 'fa-check') + '" aria-hidden="true"></i> ' + (locked ? 'Đã hoàn tất' : 'Lưu cập nhật') + '</button></form>' +
-                    (locked ? '<p class="service-form-locked"><i class="fas fa-lock" aria-hidden="true"></i> Yêu cầu đã hoàn tất. Thông tin xử lý được khóa.</p>' : '');
+                const controls = locked ? '' : '<form class="service-admin-controls" onsubmit="event.preventDefault(); updateRequest(' + item.id + ')">' +
+                    '<div class="service-admin-field"><label for="status-' + item.id + '">Trạng thái xử lý</label><select id="status-' + item.id + '" class="form-control"><option value="' + escapeHtml(item.status) + '">' + labels[item.status] + ' (hiện tại)</option>' + choices.map(status => '<option value="' + status + '">' + labels[status] + '</option>').join('') + '</select></div>' +
+                    '<div class="service-admin-field"><label for="note-' + item.id + '">Ghi chú gửi khách qua email</label><textarea id="note-' + item.id + '" class="form-control" maxlength="1000" rows="1" placeholder="Nhập nội dung phản hồi khách hàng">' + escapeHtml(item.admin_note || '') + '</textarea></div>' +
+                    '<button type="submit" id="saveRequest-' + item.id + '" class="btn btn-primary"><i class="fas fa-check" aria-hidden="true"></i> Lưu cập nhật</button></form>';
                 return '<article class="service-request-card"><div class="service-request-top"><div><span class="badge badge-secondary">' + (item.request_type === 'return' ? 'Đổi trả' : 'Bảo hành') + '</span> <span class="status-badge ' + escapeHtml(item.status) + '">' + labels[item.status] + '</span></div><time>' + escapeHtml(formatTime(item.created_at)) + '</time></div><h3>' + escapeHtml(item.product_name) + (variant ? ' · ' + escapeHtml(variant) : '') + '</h3><div class="service-request-customer">' + escapeHtml(item.customer_name) + ' · ' + escapeHtml(item.customer_email) + ' · Đơn ' + escapeHtml(item.payment_code || item.order_id) + '</div><p><strong>Lý do:</strong> ' + escapeHtml(item.reason) + '</p>' + (item.description ? '<p>' + escapeHtml(item.description) + '</p>' : '') + imageMarkup + (item.admin_note ? '<div class="service-admin-note"><strong>Ghi chú xử lý:</strong> ' + escapeHtml(item.admin_note) + '</div>' : '') + controls + '</article>';
             }).join('');
         }

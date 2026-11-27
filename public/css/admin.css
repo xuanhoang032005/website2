@@ -1723,7 +1723,6 @@ body.admin-shell .service-admin-controls .form-control { height: 44px; min-heigh
 body.admin-shell .service-admin-controls textarea { resize: vertical; }
 body.admin-shell .service-admin-controls .btn { height: 44px; min-height: 44px; margin: 0; border-radius: 12px; white-space: nowrap; }
 body.admin-shell .service-admin-controls :disabled { color: #526176; background: #edf1f5; border-color: #d8e0e9; opacity: 1; cursor: not-allowed; }
-body.admin-shell .service-form-locked { display: flex; align-items: center; gap: 7px; margin-top: 10px; color: #526176; font-size: 12px; }
 /* Share the label row so wrapped labels and resized notes keep controls aligned. */
 @supports (grid-template-rows: subgrid) {
     body.admin-shell .service-admin-controls { grid-template-rows: auto auto; align-items: start; }
