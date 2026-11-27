@@ -33,6 +33,7 @@ AnhTraiStore là đồ án website thương mại điện tử bán điện tho�
 - Xem, phản hồi hoặc xóa đánh giá/câu hỏi; xem các báo cáo đánh giá và nội dung cần quản trị viên hỗ trợ.
 - Xem liên hệ từ website và đánh dấu đã đọc.
 - Tiếp nhận và trả lời hội thoại hỗ trợ realtime; đóng/mở lại hội thoại.
+- Hộp thư quản trị có bộ lọc tất cả/chưa đọc/đang mở/đã đóng, tìm tên hoặc email không dấu, thống kê tin chưa đọc, báo khách đang nhập, giữ bản nháp theo từng khách hàng và bố cục riêng cho điện thoại.
 - Quản lý coupon.
 - Xử lý yêu cầu đổi trả và bảo hành theo trạng thái.
 - Khách gửi yêu cầu đổi trả hoặc bảo hành sẽ tạo email tới hộp thư cửa hàng (`CONTACT_EMAIL`, dự phòng `ORDER_NOTIFICATION_EMAIL` rồi `SMTP_USER`). Khi quản trị viên thay đổi trạng thái hoặc ghi chú, khách nhận email tại địa chỉ của tài khoản, kèm mã yêu cầu, mã đơn, sản phẩm, trạng thái và phản hồi của cửa hàng. Ghi chú cũ được giữ trong form; lưu lại nội dung không đổi không gửi thêm email. Tác vụ email lưu cùng transaction với yêu cầu và được thử lại qua hàng đợi khi SMTP lỗi.
@@ -181,6 +182,8 @@ npm run migrate
 Runner chỉ thực thi các khối nâng cấp được đánh dấu trong SQL tổng, không import lại toàn bộ dữ liệu demo; các khối có thể bổ sung cấu trúc, ràng buộc và cập nhật dữ liệu theo từng migration. Lịch sử và checksum được theo dõi trong `schema_migrations`, thống nhất giữa Windows/Linux.
 
 ### 4. Khởi động
+
+Khởi động MySQL trước (trong XAMPP Control Panel, bấm **Start** ở dòng **MySQL**), rồi chạy ứng dụng. Với cấu hình mặc định, MySQL cần lắng nghe tại `localhost:3306`; tên database phải khớp `DB_NAME` trong `.env`. Nếu không kết nối được, log `server_start_failed` ghi mã lỗi, địa chỉ/cổng của các lỗi con và giai đoạn khởi động, kể cả lỗi `AggregateError` có thông báo trống. Kiểm tra `/ready` trả `200` và `{"status":"ready"}` sau khi khởi động.
 
 ```bash
 # Chạy thông thường

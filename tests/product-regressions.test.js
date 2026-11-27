@@ -17,6 +17,174 @@ const cloudStorageStub = {
     async destroyUploadedProductFiles() {}
 };
 
+test('startup errors retain aggregate connection causes without logging credentials', () => {
+    const { errorFields } = require('../src/config/logger');
+    const causes = ['::1', '127.0.0.1'].map(address => Object.assign(new Error(`connect ECONNREFUSED ${address}:3306`), { code: 'ECONNREFUSED', address, port: 3306 }));
+    const failure = Object.assign(new AggregateError(causes, ''), { code: 'ECONNREFUSED', password: 'never-log-this' });
+    const fields = errorFields(failure);
+    assert.match(fields.error, /127\.0\.0\.1:3306/);
+    assert.equal(fields.code, 'ECONNREFUSED');
+    assert.equal(fields.causes.length, 2);
+    assert.equal(fields.causes[0].address, '::1');
+    assert.doesNotMatch(JSON.stringify(fields), /never-log-this|password/);
+    assert.equal(errorFields(new Error('Migration checksum mismatch')).error, 'Migration checksum mismatch');
+});
+
+async function startupFixture(failure, listenFailure) {
+    const { EventEmitter } = require('node:events');
+    const events = [];
+    const logs = [];
+    const server = new EventEmitter();
+    server.listen = (port, callback) => {
+        events.push('listen');
+        queueMicrotask(() => listenFailure ? server.emit('error', listenFailure) : callback());
+    };
+    const processStub = { env: { DB_HOST: 'localhost', DB_PORT: '3306' }, once() {}, exitCode: 0 };
+    const modules = {
+        dotenv: { config() {} },
+        http: { createServer() { return server; } },
+        'socket.io': { Server: class {} },
+        './src/app': { createApp() { return { app: { set() {} }, sessionMiddleware() {} }; } },
+        './src/config/database': { async end() { events.push('pool-end'); } },
+        './src/config/mail': { async testConnection() { events.push('email-check'); } },
+        './src/config/runtime': { port: 3000 },
+        './src/realtime/chat-socket': () => {},
+        './src/config/logger': {
+            errorFields: require('../src/config/logger').errorFields,
+            info(message) { logs.push({ message }); }, error(message, fields) { logs.push({ message, ...fields }); }
+        },
+        './src/services/data-consistency': { async repairBusinessData() { events.push('repair'); } },
+        './src/services/job-queue': { configure() { events.push('queue-configure'); }, start() { events.push('queue-start'); }, async stop() { events.push('queue-stop'); } },
+        './src/config/migrate': { async migrate() { events.push('migrate'); if (failure) throw failure; } }
+    };
+    const context = vm.createContext({ module: { exports: {} }, process: processStub, queueMicrotask, require(name) {
+        if (!Object.hasOwn(modules, name)) throw new Error('Unexpected import: ' + name);
+        return modules[name];
+    } });
+    vm.runInContext(fs.readFileSync(path.join(root, 'server.js'), 'utf8'), context);
+    await context.module.exports.runningServer.ready;
+    return { events, logs, process: processStub };
+}
+
+test('startup reports unavailable MySQL and port conflicts, and starts jobs only after HTTP is listening', async () => {
+    const failure = Object.assign(new AggregateError([Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:3306'), { code: 'ECONNREFUSED' })], ''), { code: 'ECONNREFUSED' });
+    const failed = await startupFixture(failure);
+    assert.deepEqual(failed.events, ['migrate', 'queue-stop', 'pool-end']);
+    assert.equal(failed.process.exitCode, 1);
+    assert.equal(failed.logs[0].phase, 'database_migration');
+    assert.match(failed.logs[0].error, /ECONNREFUSED/);
+    assert.equal(failed.logs[0].database_port, 3306);
+    const busy = await startupFixture(null, Object.assign(new Error('address already in use'), { code: 'EADDRINUSE' }));
+    assert.ok(!busy.events.includes('queue-start'));
+    assert.ok(busy.logs.some(log => log.message === 'server_start_failed' && log.phase === 'http_listener'));
+    const started = await startupFixture();
+    assert.deepEqual(started.events, ['migrate', 'repair', 'queue-configure', 'listen', 'queue-start', 'email-check']);
+    assert.ok(started.logs.some(log => log.message === 'server_started'));
+});
+
+function contactsInboxFixture(fetchHandler) {
+    const elements = new Map();
+    const handlers = new Map();
+    const sockets = new Map();
+    function element() {
+        let html = '';
+        const classes = new Set();
+        return {
+            value: '', textContent: '', hidden: false, disabled: false, style: {}, children: [], scrollHeight: 100,
+            classList: { add(name) { classes.add(name); }, remove(name) { classes.delete(name); }, contains(name) { return classes.has(name); }, toggle(name, force) { if (force) classes.add(name); else classes.delete(name); } },
+            get innerHTML() { return html; }, set innerHTML(value) { html = value; this.children = []; },
+            appendChild(child) { this.children.push(child); }, setAttribute() {},
+            addEventListener(name, callback) { handlers.set(name, callback); },
+            querySelector(selector) { return selector === '.inbox-list-state' && html.includes('inbox-list-state') ? { remove() { html = ''; } } : null; }
+        };
+    }
+    const document = {
+        hidden: false, body: element(), addEventListener() {}, createElement: element,
+        getElementById(id) { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); },
+        querySelector(selector) { return selector === '.custom-toast' ? null : this.getElementById(selector); }
+    };
+    const context = vm.createContext({ document, window: { addEventListener() {}, adminConfirm: async () => true },
+        fetch: async (url, options) => ({ ok: true, async json() { return fetchHandler ? fetchHandler(url, options) : { conversations: [] }; } }),
+        setInterval() {}, setTimeout() {}, clearTimeout() {},
+        io() { return { on(name, callback) { sockets.set(name, callback); }, emit() {} }; }
+    });
+    const source = fs.readFileSync(path.join(root, 'public/js/admin-contacts.js'), 'utf8');
+    vm.runInContext(source.replace(/\}\)\(\);\s*$/, `globalThis.inbox = {
+        renderConversationList, openConversation, sendMessage, appendMessage, initSocket,
+        setItems(items) { conversations = items; }, setFilter(filter) { currentFilter = filter; }
+    }; })();`), context);
+    return { inbox: context.inbox, el: id => document.getElementById(id), sockets };
+}
+
+test('admin inbox combines unread/status filters and accent-insensitive search and escapes customer content', () => {
+    const fixture = contactsInboxFixture();
+    fixture.inbox.setItems([
+        { id: 1, user_name: 'Nguyễn Ánh', user_email: 'anh@example.com', status: 'open', unread_count: 2, last_message: '<img src=x onerror=alert(1)>' },
+        { id: 2, user_name: 'Bình', status: 'closed', unread_count: 0 }
+    ]);
+    fixture.el('searchInput').value = 'nguyen';
+    fixture.inbox.renderConversationList();
+    assert.match(fixture.el('chatList').innerHTML, /Nguyễn Ánh/);
+    assert.doesNotMatch(fixture.el('chatList').innerHTML, /Bình|<img/);
+    assert.match(fixture.el('chatList').innerHTML, /&lt;img/);
+    assert.equal(fixture.el('inboxUnread').textContent, 2);
+    fixture.el('searchInput').value = '';
+    fixture.inbox.setFilter('closed');
+    fixture.inbox.renderConversationList();
+    assert.match(fixture.el('chatList').innerHTML, /Bình/);
+    assert.doesNotMatch(fixture.el('chatList').innerHTML, /Nguyễn Ánh/);
+    fixture.inbox.setFilter('unread');
+    fixture.inbox.renderConversationList();
+    assert.match(fixture.el('chatList').innerHTML, /Nguyễn Ánh/);
+    assert.doesNotMatch(fixture.el('chatList').innerHTML, /Bình/);
+});
+
+test('admin inbox ignores late conversation responses and disables sending to a closed conversation', async () => {
+    let resolveFirst;
+    const first = new Promise(resolve => { resolveFirst = resolve; });
+    const fixture = contactsInboxFixture(url => url.endsWith('/1') ? first : { conversation: { id: 2, user_name: 'Khách thứ hai', status: 'closed' }, messages: [] });
+    const openingFirst = fixture.inbox.openConversation(1);
+    await fixture.inbox.openConversation(2);
+    resolveFirst({ conversation: { id: 1, user_name: 'Khách thứ nhất', status: 'open' }, messages: [] });
+    await openingFirst;
+    assert.equal(fixture.el('chatHeaderName').textContent, 'Khách thứ hai');
+    assert.equal(fixture.el('messageInput').disabled, true);
+    assert.equal(fixture.el('sendBtn').disabled, true);
+});
+
+test('admin inbox preserves per-customer drafts and cannot append a sent reply to a different conversation', async () => {
+    let resolveSend;
+    let sends = 0;
+    const fixture = contactsInboxFixture((url, options) => {
+        if (options?.method === 'POST') { sends++; return new Promise(resolve => { resolveSend = resolve; }); }
+        if (url.endsWith('/conversations')) return { conversations: [] };
+        return { conversation: { id: Number(url.split('/').pop()), status: 'open', user_name: 'Khách hàng' }, messages: [] };
+    });
+    await fixture.inbox.openConversation(1);
+    fixture.el('messageInput').value = 'Xin chào khách thứ nhất';
+    const sending = fixture.inbox.sendMessage();
+    await fixture.inbox.sendMessage();
+    assert.equal(sends, 1);
+    await fixture.inbox.openConversation(2);
+    fixture.el('messageInput').value = 'Bản nháp cho khách thứ hai';
+    resolveSend({ success: true, message: { id: 100, sender_type: 'admin', content: 'Xin chào khách thứ nhất' } });
+    await sending;
+    assert.equal(fixture.el('chatMessages').children.length, 0);
+    assert.equal(fixture.el('messageInput').value, 'Bản nháp cho khách thứ hai');
+    await fixture.inbox.openConversation(1);
+    await fixture.inbox.openConversation(2);
+    assert.equal(fixture.el('messageInput').value, 'Bản nháp cho khách thứ hai');
+    fixture.inbox.appendMessage({ id: 101, sender_type: 'user', content: 'Test' });
+    fixture.inbox.appendMessage({ id: 101, sender_type: 'user', content: 'Test' });
+    assert.equal(fixture.el('chatMessages').children.length, 1);
+    fixture.inbox.initSocket();
+    assert.ok(fixture.sockets.has('typing'));
+    fixture.sockets.get('typing')({ conversation_id: 1, sender: 'user' });
+    assert.equal(fixture.el('typingIndicator').textContent, '');
+    fixture.sockets.get('typing')({ conversation_id: 2, sender: 'user' });
+    assert.match(fixture.el('typingIndicator').textContent, /đang nhập/);
+});
+
 test('database schema includes ownership constraints and operational indexes', () => {
     const sql = fs.readFileSync(path.join(root, 'database', 'anhtraistore.sql'), 'utf8');
     const requiredDefinitions = [

@@ -24,7 +24,7 @@ function startServer() {
     app.set('io', io);
 
     server.on('error', error => {
-        logger.error('server_error', { error: error.message });
+        logger.error('server_error', logger.errorFields(error));
         process.exitCode = 1;
     });
 
@@ -41,16 +41,36 @@ function startServer() {
     process.once('SIGINT', () => shutdown('SIGINT'));
     process.once('SIGTERM', () => shutdown('SIGTERM'));
 
-    (async () => {
+    let startupPhase = 'database_migration';
+    server.ready = (async () => {
         await migrate();
+        startupPhase = 'business_data_repair';
         await repairBusinessData(pool);
         queue.configure(pool);
+        startupPhase = 'http_listener';
+        await new Promise((resolve, reject) => {
+            server.once('error', reject);
+            server.listen(port, () => {
+                server.removeListener('error', reject);
+                resolve();
+            });
+        });
         queue.start();
-        server.listen(port, () => logger.info('server_started', { port }));
+        logger.info('server_started', { port });
+        startupPhase = 'email_connection';
         await mail.testConnection();
     })().catch(async error => {
-        logger.error('server_start_failed', { error: error.message });
+        logger.error('server_start_failed', {
+            ...logger.errorFields(error),
+            phase: startupPhase,
+            ...(startupPhase === 'database_migration' ? {
+                database_host: process.env.DB_HOST || 'localhost',
+                database_port: Number(process.env.DB_PORT) || 3306,
+                hint: 'Kiểm tra MySQL đang chạy và DB_HOST, DB_PORT, DB_NAME trong .env.'
+            } : {})
+        });
         process.exitCode = 1;
+        await queue.stop();
         await pool.end();
     });
 
@@ -63,7 +83,7 @@ let runningServer;
 try {
     runningServer = startServer();
 } catch (error) {
-    logger.error('server_start_failed', { error: error.message });
+    logger.error('server_start_failed', logger.errorFields(error));
     throw error;
 }
 

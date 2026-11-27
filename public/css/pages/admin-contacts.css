@@ -1,0 +1,151 @@
+body.admin-shell.admin-contacts-page { --inbox-blue: #1676d2; --inbox-ink: #24364b; --inbox-muted: #52657c; }
+body.admin-shell.admin-contacts-page .page-content { width: 100%; max-width: 1600px; min-height: 0; margin: 0 auto; padding: 20px 24px 28px; background: transparent; border: 0; border-radius: 0; }
+body.admin-shell.admin-contacts-page .inbox-intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 8px 0 20px; }
+body.admin-shell.admin-contacts-page .inbox-eyebrow { margin: 0 0 7px; color: var(--inbox-blue); font-size: 12px; font-weight: 750; letter-spacing: .14em; }
+body.admin-shell.admin-contacts-page .inbox-intro h2 { margin: 0 0 5px; color: var(--inbox-ink); font-size: 23px; font-weight: 750; letter-spacing: -.035em; }
+body.admin-shell.admin-contacts-page .inbox-intro p:last-child { margin: 0; color: var(--inbox-muted); font-size: 13px; }
+body.admin-shell.admin-contacts-page .inbox-date { color: #52657c; font-size: 12px; text-align: right; }
+body.admin-shell.admin-contacts-page .inbox-connection { display: inline-flex; align-items: center; gap: 7px; color: #52657c; font-size: 12px; white-space: nowrap; }
+body.admin-shell.admin-contacts-page .inbox-connection > span { width: 7px; height: 7px; background: #a6b2c0; border-radius: 50%; }
+body.admin-shell.admin-contacts-page .inbox-connection.connected { color: #29836a; }
+body.admin-shell.admin-contacts-page .inbox-connection.connected > span { background: #35a280; box-shadow: 0 0 0 4px #ecf8f3; }
+body.admin-shell.admin-contacts-page .inbox-refresh { min-height: 34px; margin-left: 12px; border-radius: 10px; font-size: 12px; }
+body.admin-shell.admin-contacts-page .inbox-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+body.admin-shell.admin-contacts-page .inbox-metric { display: flex; align-items: center; gap: 13px; padding: 16px 20px; background: #fff; border: 1px solid #e8edf3; border-radius: 16px; }
+body.admin-shell.admin-contacts-page .inbox-metric-icon { display: grid; width: 40px; height: 40px; flex: 0 0 auto; place-items: center; color: #1676d2; background: #eff6ff; border-radius: 13px; }
+body.admin-shell.admin-contacts-page .inbox-metric.unread .inbox-metric-icon { color: #b77a34; background: #fff6e8; }
+body.admin-shell.admin-contacts-page .inbox-metric.open .inbox-metric-icon { color: #398876; background: #edf8f3; }
+body.admin-shell.admin-contacts-page .inbox-metric strong { display: block; color: var(--inbox-ink); font-size: 23px; font-weight: 750; line-height: 1.1; }
+body.admin-shell.admin-contacts-page .inbox-metric div > span { display: block; margin-top: 5px; color: var(--inbox-muted); font-size: 12px; }
+body.admin-shell.admin-contacts-page .inbox-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 12px 16px; color: #9a4c22; background: #fff7ed; border: 1px solid #f6dec2; border-radius: 12px; font-size: 13px; }
+body.admin-shell.admin-contacts-page .inbox-notice[hidden] { display: none; }
+body.admin-shell.admin-contacts-page .inbox-notice button { padding: 5px 10px; color: inherit; background: #fff; border: 1px solid #f0d5b3; border-radius: 8px; cursor: pointer; }
+body.admin-shell.admin-contacts-page .chat-layout { height: calc(100dvh - 314px); min-height: 460px; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); overflow: hidden; background: #fff; border: 1px solid #e4eaf1; border-radius: 20px; box-shadow: 0 7px 28px rgba(39, 65, 96, .04); }
+body.admin-shell.admin-contacts-page .chat-sidebar { min-width: 0; background: #fff; border-right: 1px solid #e9edf3; }
+body.admin-shell.admin-contacts-page .chat-sidebar-header { padding: 22px 20px 14px; color: var(--inbox-ink); background: #fff; border: 0; }
+body.admin-shell.admin-contacts-page .chat-sidebar-header h3 { color: var(--inbox-ink); font-size: 15px; }
+body.admin-shell.admin-contacts-page .chat-sidebar-header p { margin: 4px 0 0; color: var(--inbox-muted); font-size: 12px; }
+body.admin-shell.admin-contacts-page #totalCount { padding: 5px 9px; color: #52657c; background: #f1f5f9; font-size: 12px; }
+body.admin-shell.admin-contacts-page .chat-search { position: relative; padding: 0 16px 13px; border: 0; }
+body.admin-shell.admin-contacts-page .chat-search > i { position: absolute; top: 14px; left: 30px; color: #52657c; font-size: 13px; }
+body.admin-shell.admin-contacts-page .chat-search input { min-height: 40px; padding: 10px 12px 10px 36px; color: #3a4b61; background: #f7f9fc; border: 1px solid #e9edf3; border-radius: 11px; font-size: 13px; }
+body.admin-shell.admin-contacts-page .chat-filters { display: flex; gap: 5px; padding: 0 16px 16px; border-bottom: 1px solid #eef1f5; }
+body.admin-shell.admin-contacts-page .chat-filter { min-height: 34px; flex: 1; padding: 7px 6px; color: #465d78; background: #f0f4f9; border: 1px solid transparent; border-radius: 8px; font-size: 11px; font-weight: 650; white-space: nowrap; cursor: pointer; }
+body.admin-shell.admin-contacts-page .chat-filter:is(:hover, :active) { color: #143f70; background: #e0ebf9; border-color: #b9cfe9; }
+body.admin-shell.admin-contacts-page .chat-filter[aria-pressed="true"] { color: #fff; background: #1769bc; border-color: #1769bc; }
+body.admin-shell.admin-contacts-page .chat-filter[aria-pressed="true"]:is(:hover, :active) { color: #fff; background: #115394; border-color: #115394; }
+body.admin-shell.admin-contacts-page .chat-list { padding: 8px; scrollbar-width: thin; scrollbar-color: #dce4ee transparent; }
+body.admin-shell.admin-contacts-page .chat-item { width: 100%; margin-bottom: 4px; padding: 14px 11px; align-items: flex-start; gap: 11px; color: var(--inbox-ink); background: #fff; border: 1px solid transparent; border-radius: 13px; text-align: left; font: inherit; box-shadow: none; }
+body.admin-shell.admin-contacts-page .chat-item:is(:hover, :active) { color: #172b45; background: #f1f5fa; border-color: #d7e2ee; box-shadow: none; }
+body.admin-shell.admin-contacts-page .chat-item.active { color: #143b69; background: #e8f1fe; border-color: #99bce7; box-shadow: inset 3px 0 #1769bc; }
+body.admin-shell.admin-contacts-page .chat-item.active:is(:hover, :active) { color: #143b69; background: #e0ecfc; border-color: #6d9ed9; }
+body.admin-shell.admin-contacts-page .chat-item.active .chat-item-name { color: #143b69; }
+body.admin-shell.admin-contacts-page .chat-item.active .chat-item-time,
+body.admin-shell.admin-contacts-page .chat-item.active .chat-item-preview,
+body.admin-shell.admin-contacts-page .chat-item.active .chat-item-email { color: #365778; }
+body.admin-shell.admin-contacts-page .chat-item.active .chat-avatar { color: #fff; background: #1769bc; border-color: #1769bc; }
+body.admin-shell.admin-contacts-page .chat-item.unread::before { display: none; }
+body.admin-shell.admin-contacts-page .chat-avatar { position: relative; width: 40px; height: 40px; color: #487bb0; background: #ecf3fb; border: 1px solid #e3edf8; border-radius: 14px; font-size: 14px; }
+body.admin-shell.admin-contacts-page .chat-avatar .status-dot { position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px; margin: 0; border: 2px solid #fff; }
+body.admin-shell.admin-contacts-page .status-dot.open { background: #48a48b; }
+body.admin-shell.admin-contacts-page .chat-item-name { gap: 8px; margin-bottom: 2px; color: #34465d; font-size: 13px; }
+body.admin-shell.admin-contacts-page .chat-item-name > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.admin-shell.admin-contacts-page .chat-item.unread .chat-item-name { color: #172c45; font-weight: 750; }
+body.admin-shell.admin-contacts-page .chat-item-time { flex: 0 0 auto; color: #52657c; font-size: 11px; font-weight: 450; }
+body.admin-shell.admin-contacts-page .chat-item-email { display: block; margin-bottom: 7px; overflow: hidden; color: #52657c; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+body.admin-shell.admin-contacts-page .chat-item-bottom { display: flex; align-items: center; gap: 8px; }
+body.admin-shell.admin-contacts-page .chat-item-preview { min-width: 0; flex: 1; color: #52657c; font-size: 12px; }
+body.admin-shell.admin-contacts-page .chat-item.unread .chat-item-preview { color: #5d7088; }
+body.admin-shell.admin-contacts-page .chat-item-badge { min-width: 18px; height: 18px; font-size: 11px; }
+body.admin-shell.admin-contacts-page .chat-main { min-width: 0; background: #f8fafd; }
+body.admin-shell.admin-contacts-page #chatActive { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+body.admin-shell.admin-contacts-page #chatActive[hidden], body.admin-shell.admin-contacts-page #chatEmpty[hidden] { display: none; }
+body.admin-shell.admin-contacts-page .chat-header { min-height: 84px; padding: 17px 24px; background: #fff; border-bottom: 1px solid #edf0f5; }
+body.admin-shell.admin-contacts-page .chat-header-info { min-width: 0; flex: 1; gap: 12px; }
+body.admin-shell.admin-contacts-page .chat-header-info > div:last-child { min-width: 0; }
+body.admin-shell.admin-contacts-page .chat-header-name { overflow: hidden; color: var(--inbox-ink); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+body.admin-shell.admin-contacts-page .chat-header-email { overflow: hidden; margin-top: 3px; color: #52657c; text-overflow: ellipsis; white-space: nowrap; }
+body.admin-shell.admin-contacts-page .chat-header-actions { flex: 0 0 auto; gap: 10px; }
+body.admin-shell.admin-contacts-page .chat-header-actions .btn { border-radius: 10px; font-size: 12px; }
+body.admin-shell.admin-contacts-page .badge-pill.open { padding: 5px 9px; color: #398876; background: #edf8f3; }
+body.admin-shell.admin-contacts-page .badge-pill.closed { padding: 5px 9px; color: #7c8796; background: #f1f3f6; }
+body.admin-shell.admin-contacts-page .chat-context { padding: 11px 24px; overflow: hidden; color: #52657c; background: #fcfdff; border-bottom: 1px solid #edf1f6; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+body.admin-shell.admin-contacts-page .chat-context i { margin-right: 7px; color: #81a5cc; }
+body.admin-shell.admin-contacts-page .chat-messages { gap: 12px; padding: 24px; scrollbar-width: thin; scrollbar-color: #dce4ee transparent; }
+body.admin-shell.admin-contacts-page .msg { max-width: min(78%, 560px); padding: 12px 15px; border-radius: 16px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+body.admin-shell.admin-contacts-page .msg-user { color: #455970; background: #fff; border: 1px solid #e6ecf3; border-bottom-left-radius: 5px; box-shadow: 0 2px 4px rgba(37, 63, 93, .02); }
+body.admin-shell.admin-contacts-page .msg-admin { color: #fff; background: #1676d2; border: 1px solid #1676d2; border-bottom-right-radius: 5px; }
+body.admin-shell.admin-contacts-page .msg-time { margin-top: 6px; color: #52657c; font-size: 11px; text-align: right; opacity: 1; }
+body.admin-shell.admin-contacts-page .msg-admin .msg-time { color: #e9f2ff; }
+body.admin-shell.admin-contacts-page .typing-indicator { min-height: 22px; padding: 0 24px; color: #52657c; font-size: 12px; }
+body.admin-shell.admin-contacts-page .chat-composer { padding: 0 20px 16px; }
+body.admin-shell.admin-contacts-page .chat-input { align-items: flex-end; padding: 12px; background: #fff; border: 1px solid #dfe7f1; border-radius: 16px; box-shadow: 0 3px 10px rgba(43, 67, 99, .025); }
+body.admin-shell.admin-contacts-page .chat-input:focus-within { border-color: #a9c9ee; box-shadow: 0 0 0 3px #edf4fd; }
+body.admin-shell.admin-contacts-page .chat-input textarea { min-width: 0; min-height: 48px; max-height: 140px; padding: 4px; color: #364b65; background: transparent; border: 0; border-radius: 0; box-shadow: none; font-size: 13px; }
+body.admin-shell.admin-contacts-page .chat-input textarea::placeholder { color: #52657c; }
+body.admin-shell.admin-contacts-page .chat-input textarea:focus { border: 0; box-shadow: none; }
+body.admin-shell.admin-contacts-page #sendBtn { min-height: 40px; flex: 0 0 auto; padding: 10px 14px; color: #fff; background: #1769bc; border: 1px solid #1769bc; border-radius: 10px; font-size: 12px; opacity: 1; }
+body.admin-shell.admin-contacts-page #sendBtn:enabled:is(:hover, :active) { color: #fff; background: #115394; border-color: #115394; }
+body.admin-shell.admin-contacts-page #sendBtn:disabled { color: #52657c; background: #e6edf5; border-color: #d5dfec; opacity: 1; cursor: not-allowed; }
+body.admin-shell.admin-contacts-page .chat-composer-hint { display: flex; justify-content: space-between; gap: 10px; padding: 9px 3px 0; color: #52657c; font-size: 11px; }
+body.admin-shell.admin-contacts-page kbd { font: inherit; }
+body.admin-shell.admin-contacts-page .chat-empty { padding: 28px; text-align: center; }
+body.admin-shell.admin-contacts-page .chat-empty-art { position: relative; display: grid; width: 104px; height: 104px; margin-bottom: 26px; place-items: center; color: #7faee1; background: #edf4fe; border: 10px solid #f3f7fd; border-radius: 34px; }
+body.admin-shell.admin-contacts-page .chat-empty-art > i { margin: 0; font-size: 39px; }
+body.admin-shell.admin-contacts-page .chat-empty-art span { position: absolute; right: -9px; bottom: -3px; display: grid; width: 33px; height: 33px; place-items: center; color: #d28c88; background: #fff1ed; border: 3px solid #f8fafd; border-radius: 12px; }
+body.admin-shell.admin-contacts-page .chat-empty-art span i { margin: 0; font-size: 13px; }
+body.admin-shell.admin-contacts-page .chat-empty-kicker { margin-bottom: 9px; color: #52657c; font-size: 11px; font-weight: 650; letter-spacing: .14em; }
+body.admin-shell.admin-contacts-page .chat-empty h3 { margin-bottom: 10px; color: #526b87; font-size: 18px; font-weight: 650; letter-spacing: -.025em; }
+body.admin-shell.admin-contacts-page .chat-empty p { margin-bottom: 24px; color: #52657c; font-size: 13px; line-height: 1.8; }
+body.admin-shell.admin-contacts-page .chat-empty-note { color: #52657c; font-size: 12px; }
+body.admin-shell.admin-contacts-page .chat-empty-note i { margin: 0 6px 0 0; font-size: 12px; }
+body.admin-shell.admin-contacts-page .inbox-list-state { padding: 40px 16px; color: #52657c; font-size: 13px; text-align: center; }
+body.admin-shell.admin-contacts-page .inbox-list-state i { margin-bottom: 12px; color: #52657c; font-size: 28px; }
+body.admin-shell.admin-contacts-page .inbox-list-state p { margin: 0; }
+body.admin-shell.admin-contacts-page .chat-back-button { display: none; }
+body.admin-shell.admin-contacts-page button { transition: background-color .15s, border-color .15s, color .15s; }
+body.admin-shell.admin-contacts-page button:not(.modal-close):is(:hover, :focus, :active) { transform: none; }
+body.admin-shell.admin-contacts-page .chat-header-actions .btn:is(:hover, :active),
+body.admin-shell.admin-contacts-page .inbox-refresh:is(:hover, :active) { color: #143f70; background: #eaf2fd; border-color: #87abd6; }
+body.admin-shell.admin-contacts-page button:not(.modal-close) { border-radius: var(--inbox-button-radius, 10px); }
+body.admin-shell.admin-contacts-page .chat-item { --inbox-button-radius: 13px; }
+body.admin-shell.admin-contacts-page .chat-filter { --inbox-button-radius: 8px; }
+body.admin-shell.admin-contacts-page .inbox-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+body.admin-shell.admin-contacts-page .chat-item:focus-visible, body.admin-shell.admin-contacts-page .chat-filter:focus-visible, body.admin-shell.admin-contacts-page .chat-back-button:focus-visible { outline: 2px solid #1676d2; outline-offset: -2px; }
+
+@media (max-width: 1000px) {
+    body.admin-shell.admin-contacts-page .chat-layout { grid-template-columns: 290px minmax(0, 1fr); }
+    body.admin-shell.admin-contacts-page .chat-header-actions .badge-pill { display: none; }
+    body.admin-shell.admin-contacts-page .inbox-intro .inbox-date { display: none; }
+}
+@media (max-width: 640px) {
+    body.admin-shell.admin-contacts-page .page-content { width: 100%; margin: 0; padding: 14px 12px 20px; }
+    body.admin-shell.admin-contacts-page .inbox-intro { margin: 5px 0 15px; }
+    body.admin-shell.admin-contacts-page .inbox-intro h2 { font-size: 19px; }
+    body.admin-shell.admin-contacts-page .inbox-intro p:last-child { font-size: 12px; }
+    body.admin-shell.admin-contacts-page .inbox-metrics { gap: 6px; margin-bottom: 12px; }
+    body.admin-shell.admin-contacts-page .inbox-metric { gap: 7px; padding: 12px 9px; border-radius: 12px; }
+    body.admin-shell.admin-contacts-page .inbox-metric-icon { display: none; }
+    body.admin-shell.admin-contacts-page .inbox-metric strong { font-size: 20px; }
+    body.admin-shell.admin-contacts-page .inbox-metric div > span { font-size: 11px; }
+    body.admin-shell.admin-contacts-page .inbox-connection { font-size: 0; }
+    body.admin-shell.admin-contacts-page .top-header-right .inbox-refresh { width: 34px; min-width: 34px; height: 34px; margin-left: 0; padding: 0; font-size: 0; }
+    body.admin-shell.admin-contacts-page .top-header-right .inbox-refresh i { font-size: 13px; }
+    body.admin-shell.admin-contacts-page .chat-layout { height: calc(100dvh - 255px); min-height: 410px; grid-template-columns: minmax(0, 1fr); border-radius: 16px; }
+    body.admin-shell.admin-contacts-page .chat-layout .chat-sidebar { display: flex; border: 0; }
+    body.admin-shell.admin-contacts-page .chat-layout .chat-main { display: none; }
+    body.admin-shell.admin-contacts-page .chat-layout.chat-open .chat-sidebar { display: none; }
+    body.admin-shell.admin-contacts-page .chat-layout.chat-open .chat-main { display: flex; }
+    body.admin-shell.admin-contacts-page .chat-back-button { display: inline-grid; width: 30px; height: 32px; flex: 0 0 auto; padding: 0; place-items: center; color: #6f88a5; background: #f1f6fc; border: 0; border-radius: 9px; cursor: pointer; }
+    body.admin-shell.admin-contacts-page .chat-header { min-height: 74px; gap: 8px; padding: 12px; }
+    body.admin-shell.admin-contacts-page .chat-header-info { gap: 8px; }
+    body.admin-shell.admin-contacts-page .chat-header-name { max-width: 160px; font-size: 13px; }
+    body.admin-shell.admin-contacts-page .chat-header-email { max-width: 160px; font-size: 11px; }
+    body.admin-shell.admin-contacts-page .chat-header-avatar, body.admin-shell.admin-contacts-page #chatHeaderAvatar { display: none; }
+    body.admin-shell.admin-contacts-page .chat-context { padding: 10px 15px; }
+    body.admin-shell.admin-contacts-page .chat-messages { padding: 16px 12px; }
+    body.admin-shell.admin-contacts-page .msg { max-width: 88%; }
+    body.admin-shell.admin-contacts-page .chat-composer { padding: 0 10px 12px; }
+    body.admin-shell.admin-contacts-page .chat-composer-hint > span:first-child { font-size: 8px; }
+    body.admin-shell.admin-contacts-page .chat-input button span { display: none; }
+}

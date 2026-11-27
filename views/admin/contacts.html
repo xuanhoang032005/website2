@@ -8,24 +8,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="/css/admin.css?v=20261127-2">
+    <link rel="stylesheet" href="/css/admin.css?v=20261127-3">
+    <link rel="stylesheet" href="/css/pages/admin-contacts.css?v=20261127-2">
     <script src="/socket.io/socket.io.js"></script>
-    <script>
-        function showToast(message, type = 'info') {
-            const icons = { success: 'bi-check-circle-fill', error: 'bi-x-circle-fill', info: 'bi-info-circle-fill' };
-            const toast = document.createElement('div');
-            toast.className = `custom-toast ${type}`;
-            const icon = document.createElement('i');
-            icon.className = `bi ${icons[type] || icons.info}`;
-            const text = document.createElement('span');
-            text.textContent = String(message || '');
-            toast.append(icon, text);
-            document.body.appendChild(toast);
-            setTimeout(() => { toast.style.animation = 'toastSlideOut 0.3s ease forwards'; setTimeout(() => toast.remove(), 300); }, 3000);
-        }
-    </script>
 </head>
-<body class="admin-shell">
+<body class="admin-shell admin-contacts-page">
     <div class="admin-wrapper">
         <aside class="sidebar">
             <div class="sidebar-logo">
@@ -70,40 +57,49 @@
         <main class="main-content">
             <header class="top-header">
                 <div class="top-header-left">
-                    <h1 class="top-header-title">Hội thoại khách hàng</h1>
+                    <h1 class="top-header-title">Hộp thư hỗ trợ</h1>
                 </div>
                 <div class="top-header-right">
-                    <span class="header-date" id="currentDate"></span>
+                    <span class="inbox-connection" id="inboxConnection" role="status"><span></span> Đang kết nối</span>
+                    <button type="button" class="btn btn-secondary inbox-refresh" id="refreshInbox"><i class="fas fa-rotate-right" aria-hidden="true"></i> Làm mới</button>
                 </div>
             </header>
 
             <div class="page-content">
+                <div class="inbox-intro"><div><p class="inbox-eyebrow">LIÊN HỆ KHÁCH HÀNG</p><h2>Hội thoại và hỗ trợ</h2><p>Theo dõi tin nhắn mới và phản hồi khách hàng.</p></div><span class="inbox-date" id="currentDate"></span></div>
+                <div class="inbox-metrics" aria-label="Tổng quan hội thoại">
+                    <div class="inbox-metric"><span class="inbox-metric-icon"><i class="fas fa-comments" aria-hidden="true"></i></span><div><strong id="inboxTotal">0</strong><span>Tổng hội thoại</span></div></div>
+                    <div class="inbox-metric unread"><span class="inbox-metric-icon"><i class="fas fa-envelope-open-text" aria-hidden="true"></i></span><div><strong id="inboxUnread">0</strong><span>Tin nhắn chưa đọc</span></div></div>
+                    <div class="inbox-metric open"><span class="inbox-metric-icon"><i class="fas fa-headset" aria-hidden="true"></i></span><div><strong id="inboxOpen">0</strong><span>Hội thoại đang mở</span></div></div>
+                </div>
+                <div class="inbox-notice" id="inboxNotice" role="alert" hidden><span id="inboxNoticeText"></span><button type="button" id="retryInbox">Thử lại</button></div>
                 <div class="chat-layout">
                     <!-- Sidebar: danh sách cuộc hội thoại -->
                     <div class="chat-sidebar" id="chatSidebar">
                         <div class="chat-sidebar-header">
-                            <h3><i class="fas fa-comments"></i> Cuộc hội thoại</h3>
+                            <div><h3>Hội thoại</h3><p>Tìm và chọn khách hàng cần hỗ trợ</p></div>
                             <span id="totalCount" class="badge badge-secondary">0</span>
                         </div>
                         <div class="chat-search">
-                            <input type="text" id="searchInput" placeholder="🔍 Tìm theo tên, email..." oninput="filterConversations()">
+                            <i class="fas fa-magnifying-glass" aria-hidden="true"></i><input type="search" id="searchInput" aria-label="Tìm hội thoại theo tên hoặc email" placeholder="Tìm tên hoặc email..." autocomplete="off">
                         </div>
-                        <div class="chat-list" id="chatList">
-                            <div style="padding: 40px 20px; text-align: center; color: var(--slate-400);">
-                                <i class="fas fa-spinner fa-spin"></i> Đang tải...
-                            </div>
+                        <div class="chat-filters" role="group" aria-label="Lọc hội thoại"><button type="button" class="chat-filter active" data-filter="all" aria-pressed="true">Tất cả</button><button type="button" class="chat-filter" data-filter="unread" aria-pressed="false">Chưa đọc</button><button type="button" class="chat-filter" data-filter="open" aria-pressed="false">Đang mở</button><button type="button" class="chat-filter" data-filter="closed" aria-pressed="false">Đã đóng</button></div>
+                        <div class="chat-list" id="chatList" aria-label="Danh sách hội thoại">
+                            <div class="inbox-list-state"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i><p>Đang tải hội thoại...</p></div>
                         </div>
                     </div>
 
                     <!-- Main: khung chat -->
                     <div class="chat-main">
                         <div id="chatEmpty" class="chat-empty">
-                            <i class="fas fa-comments"></i>
-                            <h3 style="font-weight: 700; color: var(--slate-600); margin: 0;">Chọn một cuộc hội thoại</h3>
-                            <p style="margin-top: 8px;">Chọn khách hàng bên trái để bắt đầu trả lời</p>
+                            <div class="chat-empty-art"><i class="fas fa-comments" aria-hidden="true"></i></div>
+                            <span class="chat-empty-kicker">HỘP THƯ KHÁCH HÀNG</span><h3>Chọn hội thoại để bắt đầu</h3>
+                            <p>Xem lịch sử trao đổi, thông tin liên hệ và gửi phản hồi cho khách hàng.</p>
+                            <span class="chat-empty-note"><i class="fas fa-shield-halved" aria-hidden="true"></i> Lịch sử trao đổi được lưu theo khách hàng</span>
                         </div>
-                        <div id="chatActive" style="display: none; flex: 1; flex-direction: column;">
+                        <div id="chatActive" hidden>
                             <div class="chat-header">
+                                <button type="button" class="chat-back-button" id="backToConversations" aria-label="Quay lại danh sách hội thoại"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
                                 <div class="chat-header-info">
                                     <div class="chat-avatar" id="chatHeaderAvatar">?</div>
                                     <div>
@@ -112,419 +108,29 @@
                                     </div>
                                 </div>
                                 <div class="chat-header-actions">
-                                    <span class="badge-pill" id="chatStatusBadge">open</span>
-                                    <button class="btn btn-sm btn-secondary" id="toggleStatusBtn" onclick="toggleConversationStatus()">
+                                    <span class="badge-pill" id="chatStatusBadge">Đang mở</span>
+                                    <button type="button" class="btn btn-sm btn-secondary" id="toggleStatusBtn">
                                         <i class="fas fa-lock"></i> Đóng
-                                    </button>
-                                    <button class="btn btn-sm btn-secondary" onclick="loadConversations()">
-                                        <i class="fas fa-sync"></i>
                                     </button>
                                 </div>
                             </div>
-                            <div class="chat-messages" id="chatMessages"></div>
-                            <div class="typing-indicator" id="typingIndicator"></div>
-                            <div class="chat-input">
-                                <textarea id="messageInput" rows="1" maxlength="5000" placeholder="Nhập tin nhắn..." onkeydown="handleInputKeydown(event)" oninput="autoResize(this); emitTyping()"></textarea>
-                                <button id="sendBtn" onclick="sendMessage()">
-                                    <i class="fas fa-paper-plane"></i> Gửi
+                            <div class="chat-context" id="chatContext"></div>
+                            <div class="chat-messages" id="chatMessages" role="log" aria-label="Nội dung hội thoại" aria-live="polite"></div>
+                            <div class="typing-indicator" id="typingIndicator" role="status"></div>
+                            <form class="chat-composer" id="messageForm">
+                                <div class="chat-input"><label class="inbox-sr-only" for="messageInput">Nội dung trả lời khách hàng</label><textarea id="messageInput" rows="2" maxlength="5000" placeholder="Viết lời giải đáp cho khách hàng..."></textarea>
+                                <button type="submit" id="sendBtn" disabled>
+                                    <span>Gửi tin nhắn</span><i class="fas fa-paper-plane" aria-hidden="true"></i>
                                 </button>
-                            </div>
+                                </div><div class="chat-composer-hint"><span><kbd>Enter</kbd> để gửi · <kbd>Shift + Enter</kbd> xuống dòng</span><span id="messageLength">0 / 5000</span></div>
+                            </form>
                         </div>
                     </div>
                 </div>
             </div>
         </main>
     </div>
-
-    <script>
-        let currentConversationId = null;
-        let currentConversationStatus = 'open';
-        let conversations = [];
-        let typingTimeout = null;
-        let socket = null;
-
-        // ============ Khởi tạo ============
-        async function adminLogout() {
-            showConfirm('Đăng xuất?', 'Bạn có chắc muốn đăng xuất?', async () => {
-                await fetch('/api/auth/logout', { method: 'POST' });
-                window.location.href = '/login';
-            });
-        }
-
-        document.addEventListener('DOMContentLoaded', async () => {
-            const now = new Date();
-            document.getElementById('currentDate').textContent = now.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
-
-            try {
-                const userRes = await fetch('/api/auth/me', { credentials: 'include' });
-                const userData = await userRes.json();
-                if (userData.user) {
-                    document.getElementById('adminUser').innerHTML = `<div class="sidebar-avatar">${escapeHtml(userData.user.full_name?.charAt(0) || 'A')}</div><div class="sidebar-user-info"><div class="sidebar-user-name">${escapeHtml(userData.user.full_name || 'Admin')}</div></div>`;
-                    // Khởi tạo socket
-                    initSocket();
-                }
-            } catch (e) {}
-
-            loadNotificationBadges();
-            loadConversations();
-        });
-
-        function initSocket() {
-            socket = io({ withCredentials: true, closeOnBeforeunload: true });
-
-            socket.on('connect', () => {
-                console.log('🔌 Socket connected');
-                if (currentConversationId) socket.emit('join_conversation', currentConversationId);
-            });
-
-            socket.on('new_message', (data) => {
-                // Cập nhật danh sách conversation
-                loadConversations();
-                // Nếu đang mở đúng cuộc hội thoại → append
-                if (currentConversationId && data.conversation_id === currentConversationId) {
-                    if (data.message.sender_type === 'user') {
-                        appendMessage(data.message);
-                        scrollToBottom();
-                        // Đánh dấu đã đọc
-                        markConversationRead(currentConversationId);
-                    }
-                } else {
-                    // Thông báo tin nhắn mới
-                    if (data.message.sender_type === 'user') {
-                        showToast('💬 Tin nhắn mới từ khách hàng!', 'info');
-                    }
-                }
-            });
-        }
-
-        window.addEventListener('pagehide', () => {
-            if (socket) socket.disconnect();
-        });
-
-        window.addEventListener('pageshow', event => {
-            if (event.persisted && socket && !socket.connected) socket.connect();
-        });
-
-        // ============ Load danh sách conversation ============
-        async function loadConversations() {
-            try {
-                const res = await fetch('/api/messages/admin/conversations', { credentials: 'include' });
-                const data = await res.json();
-                conversations = data.conversations || [];
-                renderConversationList();
-            } catch (e) {
-                console.error('Load conversations error:', e);
-            }
-        }
-
-        function renderConversationList() {
-            const list = document.getElementById('chatList');
-            const totalEl = document.getElementById('totalCount');
-            totalEl.textContent = conversations.length;
-
-            if (conversations.length === 0) {
-                list.innerHTML = `<div style="padding: 40px 20px; text-align: center; color: var(--slate-400);">
-                    <i class="fas fa-inbox" style="font-size: 2rem; margin-bottom: 8px; display: block;"></i>
-                    Chưa có hội thoại nào
-                </div>`;
-                return;
-            }
-
-            const search = (document.getElementById('searchInput').value || '').toLowerCase();
-            const filtered = conversations.filter(c =>
-                (c.full_name || '').toLowerCase().includes(search) ||
-                (c.email || '').toLowerCase().includes(search) ||
-                (c.user_name || '').toLowerCase().includes(search) ||
-                (c.user_email || '').toLowerCase().includes(search)
-            );
-
-            let html = '';
-            filtered.forEach(c => {
-                const name = c.user_name || c.full_name || 'Khách vãng lai';
-                const email = c.user_email || c.email || '';
-                const initial = escapeHtml(name.charAt(0).toUpperCase());
-                const lastTime = c.last_message_at || c.created_at;
-                const preview = c.last_message || c.first_message || '';
-                const unread = c.unread_count || 0;
-                const isActive = currentConversationId === c.id;
-                const isUnread = unread > 0;
-                const isOpen = c.status === 'open';
-
-                html += `<div class="chat-item ${isActive ? 'active' : ''} ${isUnread && !isActive ? 'unread' : ''}" onclick="openConversation(${c.id})">
-                    <div class="chat-avatar">${initial}</div>
-                    <div class="chat-item-info">
-                        <div class="chat-item-name">
-                            <span>${escapeHtml(name)} <span class="status-dot ${c.status}"></span></span>
-                            <span class="chat-item-time">${formatRelativeTime(lastTime)}</span>
-                        </div>
-                        <div class="chat-item-preview">
-                            ${c.last_sender === 'admin' ? '<i class="fas fa-check-double" style="color:var(--primary)"></i> ' : ''}
-                            ${escapeHtml(preview)}
-                            ${unread > 0 ? `<span class="chat-item-badge">${unread}</span>` : ''}
-                        </div>
-                    </div>
-                </div>`;
-            });
-            list.innerHTML = html;
-        }
-
-        function filterConversations() {
-            renderConversationList();
-        }
-
-        // ============ Mở conversation ============
-        async function openConversation(conversation_id) {
-            currentConversationId = conversation_id;
-            renderConversationList();
-
-            document.getElementById('chatEmpty').style.display = 'none';
-            const active = document.getElementById('chatActive');
-            active.style.display = 'flex';
-
-            // Join socket room
-            if (socket) socket.emit('join_conversation', conversation_id);
-
-            try {
-                const res = await fetch(`/api/messages/admin/${conversation_id}`, { credentials: 'include' });
-                const data = await res.json();
-                if (data.conversation) {
-                    const c = data.conversation;
-                    const name = c.user_name || c.full_name || 'Khách vãng lai';
-                    document.getElementById('chatHeaderAvatar').textContent = name.charAt(0).toUpperCase();
-                    document.getElementById('chatHeaderName').textContent = name;
-                    document.getElementById('chatHeaderEmail').textContent = c.user_email || c.email || '';
-
-                    const statusBadge = document.getElementById('chatStatusBadge');
-                    const toggleBtn = document.getElementById('toggleStatusBtn');
-                    currentConversationStatus = c.status;
-                    const messageInput = document.getElementById('messageInput');
-                    const sendBtn = document.getElementById('sendBtn');
-                    statusBadge.textContent = c.status === 'open' ? 'Đang mở' : 'Đã đóng';
-                    statusBadge.className = `badge-pill ${c.status}`;
-                    if (c.status === 'open') {
-                        messageInput.disabled = false;
-                        messageInput.placeholder = 'Nhập tin nhắn...';
-                        sendBtn.disabled = false;
-                        toggleBtn.innerHTML = '<i class="fas fa-lock"></i> Đóng';
-                        toggleBtn.onclick = () => closeConversation();
-                    } else {
-                        messageInput.disabled = true;
-                        messageInput.placeholder = 'Hội thoại đã đóng. Hãy mở lại để gửi tin nhắn.';
-                        sendBtn.disabled = true;
-                        toggleBtn.innerHTML = '<i class="fas fa-unlock"></i> Mở lại';
-                        toggleBtn.onclick = () => reopenConversation();
-                    }
-                }
-
-                const msgBox = document.getElementById('chatMessages');
-                msgBox.innerHTML = '';
-                if (data.messages && data.messages.length > 0) {
-                    data.messages.forEach(m => appendMessage(m));
-                    scrollToBottom();
-                } else {
-                    msgBox.innerHTML = `<div style="text-align: center; color: var(--slate-400); padding: 40px;">
-                        <i class="fas fa-comment-dots"></i> Chưa có tin nhắn nào
-                    </div>`;
-                }
-            } catch (e) {
-                console.error('Open conversation error:', e);
-            }
-        }
-
-        async function markConversationRead(conversation_id) {
-            try {
-                await fetch(`/api/messages/admin/${conversation_id}`, { credentials: 'include' });
-            } catch (e) {}
-        }
-
-        // ============ Gửi tin nhắn ============
-        async function sendMessage() {
-            const input = document.getElementById('messageInput');
-            const content = input.value.trim();
-            if (!content || !currentConversationId) return;
-            if (currentConversationStatus !== 'open') {
-                showToast('Hội thoại đã đóng. Hãy mở lại trước khi gửi tin nhắn.', 'error');
-                return;
-            }
-            if (content.length > 5000) {
-                showToast('Tin nhắn không được vượt quá 5000 ký tự!', 'error');
-                return;
-            }
-
-            const btn = document.getElementById('sendBtn');
-            btn.disabled = true;
-
-            try {
-                const res = await fetch(`/api/messages/admin/${currentConversationId}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    credentials: 'include',
-                    body: JSON.stringify({ content })
-                });
-                const data = await res.json();
-                if (res.ok && data.success) {
-                    appendMessage(data.message);
-                    scrollToBottom();
-                    input.value = '';
-                    autoResize(input);
-                    // Reload list để cập nhật last_message_at
-                    loadConversations();
-                } else {
-                    showToast(data.error || 'Lỗi gửi tin nhắn!', 'error');
-                    if (res.status === 400 && /đã đóng/i.test(data.error || '')) openConversation(currentConversationId);
-                }
-            } catch (e) {
-                showToast('Lỗi kết nối!', 'error');
-            }
-            btn.disabled = false;
-        }
-
-        function appendMessage(m) {
-            const msgBox = document.getElementById('chatMessages');
-            // Xóa placeholder nếu có
-            const placeholder = msgBox.querySelector('div[style*="text-align: center"]');
-            if (placeholder) placeholder.remove();
-
-            const div = document.createElement('div');
-            div.className = `msg msg-${m.sender_type}`;
-            div.innerHTML = `${escapeHtml(m.content)}<span class="msg-time">${formatTime(m.created_at)}</span>`;
-            msgBox.appendChild(div);
-        }
-
-        function scrollToBottom() {
-            const box = document.getElementById('chatMessages');
-            box.scrollTop = box.scrollHeight;
-        }
-
-        function handleInputKeydown(e) {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                sendMessage();
-            }
-        }
-
-        function autoResize(el) {
-            el.style.height = 'auto';
-            el.style.height = Math.min(el.scrollHeight, 100) + 'px';
-        }
-
-        // ============ Typing indicator ============
-        function emitTyping() {
-            if (!socket || !currentConversationId) return;
-            socket.emit('typing', {
-                room: `conv_${currentConversationId}`,
-                user: 'admin'
-            });
-        }
-
-        if (socket) {
-            socket.on('typing', (data) => {
-                if (data.user === 'user') {
-                    const el = document.getElementById('typingIndicator');
-                    el.textContent = '✍️ Khách đang nhập...';
-                    clearTimeout(typingTimeout);
-                    typingTimeout = setTimeout(() => {
-                        el.textContent = '';
-                    }, 2000);
-                }
-            });
-        }
-
-        // ============ Đóng / mở conversation ============
-        async function closeConversation() {
-            if (!currentConversationId) return;
-            const confirmed = await adminConfirm({
-                title: 'Đóng hội thoại?',
-                message: 'Khách hàng sẽ không thể gửi tin nhắn mới cho đến khi hội thoại được mở lại.',
-                confirmText: 'Đóng hội thoại',
-                icon: 'fa-comment-slash',
-                tone: 'warning'
-            });
-            if (!confirmed) return;
-            try {
-                const response = await fetch(`/api/messages/admin/${currentConversationId}/close`, {
-                    method: 'PUT', credentials: 'include'
-                });
-                const data = await response.json();
-                if (!response.ok) throw new Error(data.error || 'Không thể đóng hội thoại.');
-                openConversation(currentConversationId);
-                loadConversations();
-            } catch (e) { showToast(e.message || 'Lỗi!', 'error'); }
-        }
-
-        async function reopenConversation() {
-            if (!currentConversationId) return;
-            try {
-                const response = await fetch(`/api/messages/admin/${currentConversationId}/reopen`, {
-                    method: 'PUT', credentials: 'include'
-                });
-                const data = await response.json();
-                if (!response.ok) throw new Error(data.error || 'Không thể mở lại hội thoại.');
-                openConversation(currentConversationId);
-                loadConversations();
-            } catch (e) { showToast(e.message || 'Lỗi!', 'error'); }
-        }
-
-        function toggleConversationStatus() {
-            // Hàm này sẽ được gán động theo trạng thái
-        }
-
-        // ============ Utilities ============
-        function escapeHtml(str) {
-            if (str == null) return '';
-            return String(str).replace(/[&<>"']/g, c => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            }[c]));
-        }
-
-        function formatTime(dateStr) {
-            if (!dateStr) return '';
-            const d = new Date(dateStr);
-            return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) +
-                ' ' + d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
-        }
-
-        function formatRelativeTime(dateStr) {
-            if (!dateStr) return '';
-            const d = new Date(dateStr);
-            const now = new Date();
-            const diff = (now - d) / 1000; // giây
-            if (diff < 60) return 'Vừa xong';
-            if (diff < 3600) return Math.floor(diff / 60) + ' phút';
-            if (diff < 86400) return Math.floor(diff / 3600) + ' giờ';
-            if (diff < 604800) return Math.floor(diff / 86400) + ' ngày';
-            return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
-        }
-
-        function showToast(msg, type) {
-            const old = document.querySelector('.admin-toast');
-            if (old) old.remove();
-            const t = document.createElement('div');
-            t.className = 'admin-toast';
-            t.style.cssText = 'position:fixed;top:80px;right:30px;background:#3b82f6;color:#fff;padding:12px 20px;border-radius:10px;font-weight:600;box-shadow:0 8px 20px rgba(0,0,0,0.15);z-index:9999;animation:slideInRight 0.3s ease;';
-            t.textContent = msg;
-            document.body.appendChild(t);
-            setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3000);
-        }
-
-        async function loadNotificationBadges() {
-            try {
-                const res = await fetch('/admin/notifications', { credentials: 'include' });
-                const data = await res.json();
-                const contacts = data.counts?.contacts || 0;
-                const navBadgeContacts = document.getElementById('navBadgeContacts');
-                if (navBadgeContacts) {
-                    navBadgeContacts.textContent = contacts > 0 ? contacts : '';
-                    navBadgeContacts.style.display = contacts > 0 ? 'inline-flex' : 'none';
-                }
-            } catch (e) {}
-        }
-
-        // Auto refresh conversations list mỗi 30s (fallback nếu socket fail)
-        setInterval(() => {
-            if (!currentConversationId) loadConversations();
-        }, 30000);
-    </script>
     <script src="/js/admin-ui.js?v=20261110-2"></script>
+    <script src="/js/admin-contacts.js?v=20261127-1"></script>
 </body>
 </html>
