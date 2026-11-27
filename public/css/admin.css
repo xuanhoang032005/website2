@@ -701,6 +701,22 @@ body.admin-shell .coupon-discount { color: #4597E7; }
 .review-admin-needed { justify-self:start; padding:3px 6px; color:#8a4b08; background:#fff7e8; border-radius:4px; font-size:10px; font-weight:750; }
 .service-request-images { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .service-request-images img { width: 76px; height: 76px; border: 1px solid var(--gray-200); border-radius: 6px; object-fit: cover; }
+body.admin-shell .service-image-thumbnail { display: block; padding: 0; overflow: hidden; line-height: 0; background: #fff; border: 0; border-radius: 10px; cursor: zoom-in; }
+body.admin-shell .service-image-thumbnail img { display: block; }
+body.admin-shell .service-image-thumbnail:focus-visible { outline: 3px solid #1676d2; outline-offset: 3px; }
+body.admin-shell.service-image-open { overflow: hidden; }
+body.admin-shell .service-image-viewer { width: min(960px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 0; overflow: auto; color: #172b45; background: #fff; border: 1px solid #dce5ef; border-radius: 18px; box-shadow: 0 24px 80px rgba(15, 23, 42, .3); }
+.service-image-viewer::backdrop { background: rgba(15, 23, 42, .72); }
+.service-image-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; border-bottom: 1px solid #e2e8f0; }
+.service-image-header > div { min-width: 0; }
+.service-image-header h2 { margin: 0; font-size: 16px; }
+.service-image-header p { margin: 5px 0 0; color: #52657c; font-size: 12px; overflow-wrap: anywhere; }
+.service-image-stage { display: grid; min-height: 160px; padding: 16px; place-items: center; background: #f1f5f9; }
+.service-image-stage img { display: block; max-width: 100%; max-height: calc(100dvh - 230px); object-fit: contain; }
+.service-image-stage p { padding: 20px; color: #52657c; text-align: center; }
+.service-image-footer { display: flex; align-items: center; justify-content: center; gap: 20px; padding: 12px 20px; color: #52657c; font-size: 13px; }
+body.admin-shell .service-image-footer .btn { min-width: 40px; min-height: 36px; justify-content: center; border-radius: 10px; }
+.service-image-viewer [hidden] { display: none; }
 
 @media (max-width: 720px) {
     .service-admin-controls { grid-template-columns: 1fr; }

@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="/css/admin.css?v=20261127-2">
+    <link rel="stylesheet" href="/css/admin.css?v=20261127-4">
 </head>
 <body class="admin-shell">
     <div class="admin-wrapper">
@@ -27,11 +27,29 @@
             </div>
         </main>
     </div>
+    <dialog class="service-image-viewer" id="serviceImageViewer" aria-labelledby="serviceImageTitle">
+        <div class="service-image-header">
+            <div><h2 id="serviceImageTitle">Ảnh minh chứng</h2><p id="serviceImageCaption"></p></div>
+            <button type="button" class="modal-close" id="closeServiceImage" aria-label="Đóng ảnh"><i class="fas fa-times" aria-hidden="true"></i></button>
+        </div>
+        <div class="service-image-stage">
+            <img id="serviceImagePreview" alt="Ảnh minh chứng">
+            <p id="serviceImageError" role="status" hidden>Không thể tải ảnh. Vui lòng đóng và thử lại.</p>
+        </div>
+        <div class="service-image-footer">
+            <button type="button" class="btn btn-secondary" id="previousServiceImage" aria-label="Xem ảnh trước"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+            <span id="serviceImageCount" role="status" aria-live="polite"></span>
+            <button type="button" class="btn btn-secondary" id="nextServiceImage" aria-label="Xem ảnh tiếp theo"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+        </div>
+    </dialog>
     <script>
         const labels = { submitted: 'Mới gửi', reviewing: 'Đang xem xét', approved: 'Đã chấp thuận', rejected: 'Đã từ chối', resolved: 'Đã hoàn tất' };
         const transitions = { submitted: ['reviewing'], reviewing: ['approved', 'rejected'], approved: ['resolved'], rejected: [], resolved: [] };
         let requests = [];
         let filter = 'all';
+        let viewerImages = [];
+        let viewerIndex = 0;
+        let viewerOpener = null;
         function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
         function formatTime(value) { return value ? new Date(value).toLocaleString('vi-VN') : '—'; }
         async function adminLogout() {
@@ -45,15 +63,50 @@
             box.innerHTML = '<div class="alert alert-' + type + '">' + escapeHtml(message) + '</div>';
             setTimeout(() => { box.innerHTML = ''; }, 4000);
         }
+        function requestImages(item) {
+            let images = item.images;
+            if (typeof images === 'string') { try { images = JSON.parse(images); } catch (_) { images = []; } }
+            return Array.isArray(images) ? images.filter(url => typeof url === 'string' && url.trim()) : [];
+        }
+        function renderServiceImage() {
+            const image = document.getElementById('serviceImagePreview');
+            image.hidden = false;
+            document.getElementById('serviceImageError').hidden = true;
+            image.alt = 'Ảnh minh chứng ' + (viewerIndex + 1) + ' / ' + viewerImages.length;
+            image.src = viewerImages[viewerIndex];
+            document.getElementById('serviceImageCount').textContent = 'Ảnh ' + (viewerIndex + 1) + ' / ' + viewerImages.length;
+            document.getElementById('previousServiceImage').hidden = viewerImages.length < 2;
+            document.getElementById('nextServiceImage').hidden = viewerImages.length < 2;
+        }
+        function openServiceImage(requestId, imageIndex, opener) {
+            const item = requests.find(request => Number(request.id) === Number(requestId));
+            if (!item) return;
+            const images = requestImages(item);
+            const index = Number(imageIndex);
+            if (!Number.isInteger(index) || index < 0 || index >= images.length) return;
+            viewerImages = images;
+            viewerIndex = index;
+            viewerOpener = opener || document.activeElement;
+            document.getElementById('serviceImageCaption').textContent = item.product_name + ' · Yêu cầu #' + item.id;
+            renderServiceImage();
+            const dialog = document.getElementById('serviceImageViewer');
+            if (!dialog.open) dialog.showModal();
+            document.body.classList.add('service-image-open');
+            document.getElementById('closeServiceImage').focus();
+        }
+        function changeServiceImage(direction) {
+            if (!viewerImages.length) return;
+            viewerIndex = (viewerIndex + direction + viewerImages.length) % viewerImages.length;
+            renderServiceImage();
+        }
         function renderRequests() {
             const visible = requests.filter(item => filter === 'all' || item.status === filter);
             const list = document.getElementById('requestsList');
             if (!visible.length) { list.innerHTML = '<div class="empty-state">Không có yêu cầu ở trạng thái này.</div>'; return; }
             list.innerHTML = visible.map(item => {
                 const variant = [item.ram, item.storage, item.color].filter(Boolean).join(' / ');
-                let images = item.images;
-                if (typeof images === 'string') { try { images = JSON.parse(images); } catch (_) { images = []; } }
-                const imageMarkup = Array.isArray(images) && images.length ? '<div class="service-request-images">' + images.map(url => '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener"><img src="' + escapeHtml(url) + '" alt="Ảnh minh chứng" loading="lazy"></a>').join('') + '</div>' : '';
+                const images = requestImages(item);
+                const imageMarkup = images.length ? '<div class="service-request-images">' + images.map((url, index) => '<button type="button" class="service-image-thumbnail" data-request-image="' + Number(item.id) + '" data-image-index="' + index + '" aria-haspopup="dialog" aria-controls="serviceImageViewer" aria-label="Xem ảnh minh chứng ' + (index + 1) + '"><img src="' + escapeHtml(url) + '" alt="Ảnh minh chứng ' + (index + 1) + '" loading="lazy"></button>').join('') + '</div>' : '';
                 const choices = transitions[item.status] || [];
                 const controls = '<form class="service-admin-controls" onsubmit="event.preventDefault(); updateRequest(' + item.id + ')">' +
                     '<div class="service-admin-field"><label for="status-' + item.id + '">Trạng thái xử lý</label><select id="status-' + item.id + '" class="form-control"><option value="' + escapeHtml(item.status) + '">' + labels[item.status] + ' (hiện tại)</option>' + choices.map(status => '<option value="' + status + '">' + labels[status] + '</option>').join('') + '</select></div>' +
@@ -87,6 +140,36 @@
             finally { button.disabled = false; }
         }
         document.getElementById('refreshRequests').addEventListener('click', loadRequests);
+        document.getElementById('requestsList').addEventListener('click', event => {
+            const button = event.target.closest('[data-request-image]');
+            if (button) openServiceImage(button.dataset.requestImage, button.dataset.imageIndex, button);
+        });
+        const imageViewer = document.getElementById('serviceImageViewer');
+        document.getElementById('closeServiceImage').addEventListener('click', () => imageViewer.close());
+        document.getElementById('previousServiceImage').addEventListener('click', () => changeServiceImage(-1));
+        document.getElementById('nextServiceImage').addEventListener('click', () => changeServiceImage(1));
+        imageViewer.addEventListener('click', event => {
+            const bounds = imageViewer.getBoundingClientRect();
+            if (event.target === imageViewer && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) imageViewer.close();
+        });
+        imageViewer.addEventListener('keydown', event => {
+            if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                event.preventDefault();
+                changeServiceImage(event.key === 'ArrowLeft' ? -1 : 1);
+            }
+        });
+        imageViewer.addEventListener('close', () => {
+            document.body.classList.remove('service-image-open');
+            document.getElementById('serviceImagePreview').removeAttribute('src');
+            viewerImages = [];
+            if (viewerOpener?.isConnected) viewerOpener.focus();
+            viewerOpener = null;
+        });
+        document.getElementById('serviceImagePreview').addEventListener('error', () => {
+            if (!imageViewer.open) return;
+            document.getElementById('serviceImagePreview').hidden = true;
+            document.getElementById('serviceImageError').hidden = false;
+        });
         document.querySelector('.service-filters').addEventListener('click', event => {
             const button = event.target.closest('[data-status]');
             if (!button) return;
