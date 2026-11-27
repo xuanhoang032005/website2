@@ -4,7 +4,7 @@ const cors = require('cors');
 const path = require('path');
 const passport = require('passport');
 const configureGoogleOAuth = require('./config/passport');
-const { corsOrigin, isProduction, sessionOptions } = require('./config/runtime');
+const { corsOrigin, isProduction, sessionOptions, SESSION_IDLE_TIMEOUT_MS } = require('./config/runtime');
 const { publicDir, viewsDir } = require('./core/paths');
 const registerRoutes = require('./routes');
 const createPageRouter = require('./routes/pages');
@@ -25,7 +25,8 @@ function createApp() {
     if (isProduction) app.set('trust proxy', 1);
     app.use(securityHeaders);
 
-    const sessionMiddleware = session(sessionOptions(new MySQLSessionStore(pool)));
+    const sessionStore = new MySQLSessionStore(pool, { ttlMs: SESSION_IDLE_TIMEOUT_MS });
+    const sessionMiddleware = session(sessionOptions(sessionStore));
     app.use(sessionMiddleware);
     const googleOAuthEnabled = configureGoogleOAuth(passport);
     app.use(passport.initialize());

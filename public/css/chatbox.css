@@ -19,8 +19,8 @@
 
 /* Toggle Button */
 .uc-toggle {
-    width: 60px;
-    height: 60px;
+    width: 54px;
+    height: 54px;
     border-radius: 50%;
     background: linear-gradient(135deg, #2388e5 0%, #126bc2 100%);
     border: none;
@@ -72,8 +72,8 @@
     position: absolute;
     bottom: 76px;
     right: 0;
-    width: 380px;
-    height: 550px;
+    width: 340px;
+    height: 480px;
     background: #fff;
     border-radius: 16px;
     box-shadow: 0 10px 50px rgba(0, 0, 0, 0.2);

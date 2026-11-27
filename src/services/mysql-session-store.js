@@ -1,7 +1,8 @@
 const session = require('express-session');
+const DEFAULT_SESSION_TTL_MS = 30 * 60 * 1000;
 
 class MySQLSessionStore extends session.Store {
-    constructor(pool, { ttlMs = 24 * 60 * 60 * 1000 } = {}) {
+    constructor(pool, { ttlMs = DEFAULT_SESSION_TTL_MS } = {}) {
         super();
         this.pool = pool;
         this.ttlMs = ttlMs;

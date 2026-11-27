@@ -44,33 +44,6 @@
         <!-- AI Chat Area -->
         <div class="uc-chat-area active" id="ucAIArea">
             <div class="uc-messages" id="ucMessages">
-                <div class="uc-msg bot">
-                    <div class="uc-avatar">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"/>
-                            <circle cx="12" cy="10" r="3"/>
-                            <path d="M12 13v4"/>
-                        </svg>
-                    </div>
-                    <div class="uc-msg-content">
-                        <p>Xin chào! 👋 Tôi là trợ lý AI của cửa hàng. Tôi có thể giúp bạn:</p>
-                        <ul>
-                            <li>Tìm và tư vấn điện thoại theo nhu cầu</li>
-                            <li>Xem thông tin, giá và tồn kho thực tế</li>
-                            <li>Hướng dẫn mua hàng, thanh toán</li>
-                            <li>Tra cứu đơn hàng của bạn</li>
-                    </ul>
-                        <p>Bạn cần tôi hỗ trợ gì?</p>
-                    </div>
-                </div>
-        <!-- Các câu hỏi mặc định -->
-                <div class="uc-quick-questions" id="ucQuickQuestions" style="display:flex;flex-wrap:wrap;gap:8px;padding:16px;border-top:1px solid #f1f5f9;background:linear-gradient(180deg,#fafafa 0%,#fff 100%);">
-                    <button class="uc-quick-btn" onclick="sendQuickQuestion('Tìm điện thoại dưới 10 triệu còn hàng')" style="background:#fff;border:1px solid #e2e8f0;border-radius:22px;padding:10px 16px;font-size:13px;color:#475569;cursor:pointer;transition:all 0.25s ease;white-space:nowrap;display:flex;align-items:center;gap:6px;box-shadow:0 1px 3px rgba(0,0,0,0.08);"><span>🔎</span> Tìm điện thoại</button>
-                    <button class="uc-quick-btn" onclick="sendQuickQuestion('Tư vấn điện thoại chụp ảnh tốt')" style="background:#fff;border:1px solid #e2e8f0;border-radius:22px;padding:10px 16px;font-size:13px;color:#475569;cursor:pointer;transition:all 0.25s ease;white-space:nowrap;display:flex;align-items:center;gap:6px;box-shadow:0 1px 3px rgba(0,0,0,0.08);"><span>✨</span> Tư vấn sản phẩm</button>
-                    <button class="uc-quick-btn" onclick="sendQuickQuestion('Kiểm tra tồn kho iPhone 16')" style="background:#fff;border:1px solid #e2e8f0;border-radius:22px;padding:10px 16px;font-size:13px;color:#475569;cursor:pointer;transition:all 0.25s ease;white-space:nowrap;display:flex;align-items:center;gap:6px;box-shadow:0 1px 3px rgba(0,0,0,0.08);"><span>📦</span> Kiểm tra tồn kho</button>
-                    <button class="uc-quick-btn" onclick="sendQuickQuestion('Tra cứu đơn hàng gần nhất của tôi')" style="background:#fff;border:1px solid #e2e8f0;border-radius:22px;padding:10px 16px;font-size:13px;color:#475569;cursor:pointer;transition:all 0.25s ease;white-space:nowrap;display:flex;align-items:center;gap:6px;box-shadow:0 1px 3px rgba(0,0,0,0.08);"><span>🚚</span> Tra cứu đơn</button>
-                    <button class="uc-quick-btn" onclick="sendQuickQuestion('Hướng dẫn tôi mua hàng')" style="background:#fff;border:1px solid #e2e8f0;border-radius:22px;padding:10px 16px;font-size:13px;color:#475569;cursor:pointer;transition:all 0.25s ease;white-space:nowrap;display:flex;align-items:center;gap:6px;box-shadow:0 1px 3px rgba(0,0,0,0.08);"><span>🛒</span> Mua hàng</button>
-                </div>
             </div>
             <div class="uc-input-area">
                 <div class="uc-input-wrapper">
@@ -92,17 +65,6 @@
         <!-- Admin Chat Area -->
         <div class="uc-chat-area" id="ucAdminArea">
             <div class="uc-messages" id="ucAdminMessages">
-                <div class="uc-msg bot">
-                    <div class="uc-avatar admin">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                            <circle cx="12" cy="7" r="4"/>
-                        </svg>
-                    </div>
-                    <div class="uc-msg-content">
-                        <p>Kết nối với đội ngũ hỗ trợ của chúng tôi. Vui lòng đợi trong giây lát...</p>
-                    </div>
-                </div>
             </div>
             <div class="uc-input-area">
                 <div class="uc-input-wrapper">
@@ -127,25 +89,6 @@
 (function () {
     'use strict';
 
-    // Expose sendQuickQuestion globally for onclick handlers
-    window.sendQuickQuestion = function(question) {
-        const ucInput = document.getElementById('ucInput');
-        const ucMessages = document.getElementById('ucMessages');
-        const ucSendBtn = document.getElementById('ucSendBtn');
-        if (!ucInput || !ucMessages) return;
-
-        ucInput.value = question;
-        const text = ucInput.value.trim();
-        if (!text) return;
-
-        // Hide quick questions
-        const quickBtns = document.getElementById('ucQuickQuestions');
-        if (quickBtns) quickBtns.style.display = 'none';
-
-        // Trigger send
-        ucSendBtn.click();
-    };
-
     // Inject CSS only when the host page has not already loaded it.
     if (!document.getElementById('uc-chatbox-css')) {
         const link = document.createElement('link');
@@ -154,22 +97,6 @@
         link.href = '/css/chatbox.css?v=5';
         document.head.appendChild(link);
     }
-
-    // Inject inline styles for quick buttons (backup if external CSS fails)
-    const quickBtnStyles = document.createElement('style');
-    quickBtnStyles.textContent = `
-        .uc-quick-btn:hover {
-            background: linear-gradient(135deg, #D70018 0%, #B71525 100%) !important;
-            color: #fff !important;
-            border-color: transparent !important;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(217, 0, 24, 0.3) !important;
-        }
-        .uc-quick-btn:active {
-            transform: translateY(0) !important;
-        }
-    `;
-    document.head.appendChild(quickBtnStyles);
 
     // ===== ELEMENTS =====
     const $ = (id) => document.getElementById(id);
@@ -598,20 +525,7 @@
     }
 
     function showWelcomeMessage() {
-        ucAdminMessages.innerHTML = `
-            <div class="uc-msg bot">
-                <div class="uc-avatar admin">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                        <circle cx="12" cy="7" r="4"/>
-                    </svg>
-                </div>
-                <div class="uc-msg-content">
-                    <p>Xin chào! 👋 Đội ngũ hỗ trợ sẵn sàng giúp bạn.</p>
-                    <p>Bạn cần hỗ trợ gì? Gửi tin nhắn để bắt đầu cuộc trò chuyện với chúng tôi.</p>
-                </div>
-            </div>
-        `;
+        ucAdminMessages.innerHTML = '';
     }
 
     async function markAsRead(conversationId) {

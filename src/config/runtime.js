@@ -1,5 +1,6 @@
 const isProduction = process.env.NODE_ENV === 'production';
 const port = Number.parseInt(process.env.PORT, 10) || 3000;
+const SESSION_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 
 function allowedOrigins() {
     return String(process.env.CORS_ORIGINS || process.env.SITE_URL || '')
@@ -27,14 +28,16 @@ function sessionOptions(store) {
         name: 'ats.sid',
         store,
         resave: false,
+        // Refresh the server-side expiry on activity while keeping the browser
+        // cookie session-only, so closing Chrome requires a new login.
+        rolling: true,
         saveUninitialized: false,
         cookie: {
             httpOnly: true,
             secure: isProduction,
-            sameSite: 'lax',
-            maxAge: 24 * 60 * 60 * 1000
+            sameSite: 'lax'
         }
     };
 }
 
-module.exports = { isProduction, port, allowedOrigins, corsOrigin, sessionOptions };
+module.exports = { isProduction, port, allowedOrigins, corsOrigin, sessionOptions, SESSION_IDLE_TIMEOUT_MS };
