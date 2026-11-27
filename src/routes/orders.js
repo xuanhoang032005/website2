@@ -295,7 +295,6 @@ router.post('/', async (req, res) => {
                 [orderId, item.product_id, item.variant_id || null, item.quantity, item.price]
             );
         }
-        await decreaseStock(connection, cartItems, orderId, userId);
         await useCoupon(connection, userId, coupon, orderId, discount);
 
         if (itemIds.length > 0) {
@@ -445,8 +444,8 @@ router.put('/:id/cancel', async (req, res) => {
             changedBy: req.session.user_id
         });
 
-        // COD giữ hàng ngay khi đặt; đơn online pending chưa trừ kho.
-        if (order.payment_method === 'cod') {
+        // Chỉ hoàn kho nếu đơn đã từng được admin xác nhận (lúc đó kho mới bị trừ).
+        if (order.status !== 'pending') {
             const [orderItems] = await connection.query(
                 'SELECT product_id, variant_id, quantity FROM order_items WHERE order_id = ?',
                 [id]

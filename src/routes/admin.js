@@ -1117,14 +1117,19 @@ router.put('/orders/:id/status', requireAdmin, async (req, res) => {
             [id]
         );
 
-        // Đơn online chỉ trừ kho khi được xác nhận; COD đã trừ kho lúc đặt hàng.
-        if (order.status === 'pending' && status === 'confirmed' && ['momo', 'vnpay'].includes(order.payment_method)) {
+        // COD chỉ trừ kho khi admin xác nhận. Đơn online đã được trừ kho khi
+        // người dùng xác nhận thanh toán; trường hợp admin xác nhận trực tiếp
+        // vẫn được xử lý an toàn tại đây.
+        if (order.status === 'pending' && status === 'confirmed') {
             await adjustOrderStock(connection, items, {
                 orderId: id, userId: req.session.user_id,
                 movementType: 'sale', note: 'Xuất kho cho đơn hàng'
             });
 
-            if (order.coupon_code && Number(order.discount_amount) > 0) {
+            // COD đã ghi nhận mã giảm giá lúc tạo đơn; chỉ kích hoạt coupon
+            // tại bước xác nhận cho đơn thanh toán online.
+            if (['momo', 'vnpay'].includes(order.payment_method)
+                && order.coupon_code && Number(order.discount_amount) > 0) {
                 const [coupons] = await connection.query('SELECT id FROM coupons WHERE code = ?', [order.coupon_code]);
                 if (coupons.length > 0) {
                     const [used] = await connection.query(
@@ -1163,23 +1168,28 @@ router.put('/orders/:id/status', requireAdmin, async (req, res) => {
             }
         }
 
-        // Pending online chưa giữ hàng; các trường hợp còn lại đã trừ kho.
+        // Đơn đang pending chưa trừ kho; các trạng thái đã xác nhận trở đi
+        // mới cần hoàn kho khi bị hủy.
         const shouldRestoreStock = statusChanged && status === 'cancelled'
-            && (order.status !== 'pending' || order.payment_method === 'cod');
+            && order.status !== 'pending';
         if (shouldRestoreStock) {
             await adjustOrderStock(connection, items, {
                 orderId: id, userId: req.session.user_id,
                 movementType: 'cancellation', note: 'Nhập kho do hủy đơn'
             });
+        }
 
-            if (order.coupon_code) {
-                const [deleted] = await connection.query('DELETE FROM user_coupons WHERE order_id = ?', [id]);
-                if (deleted.affectedRows > 0) {
-                    await connection.query(
-                        'UPDATE coupons SET used_count = GREATEST(used_count - 1, 0) WHERE code = ?',
-                        [order.coupon_code]
-                    );
-                }
+        // COD đã áp dụng coupon ngay khi tạo đơn, nên hủy lúc pending vẫn
+        // phải giải phóng lượt dùng dù chưa phát sinh giao dịch tồn kho.
+        if (statusChanged && status === 'cancelled'
+            && order.coupon_code
+            && (shouldRestoreStock || order.payment_method === 'cod')) {
+            const [deleted] = await connection.query('DELETE FROM user_coupons WHERE order_id = ?', [id]);
+            if (deleted.affectedRows > 0) {
+                await connection.query(
+                    'UPDATE coupons SET used_count = GREATEST(used_count - 1, 0) WHERE code = ?',
+                    [order.coupon_code]
+                );
             }
         }
 
