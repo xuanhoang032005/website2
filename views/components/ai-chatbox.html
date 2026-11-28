@@ -690,6 +690,9 @@
         setupEventListeners();
         checkAdminStatus();
         autoResize();
+        if (!ucMessages.hasChildNodes() || !ucMessages.textContent.trim()) {
+            addMessage('bot', 'Xin chào! Chào mừng bạn đến với AnhTraiStore 👋\nMình là trợ lý AI, sẵn sàng giúp bạn tìm sản phẩm và tư vấn mua sắm. Bạn cần mình hỗ trợ gì hôm nay?', ucMessages);
+        }
         loadAIHistory();
     };
 

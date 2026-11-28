@@ -1,0 +1,35 @@
+Slide 01 Giới thiệu đề tài
+Kính thưa thầy và các bạn, em là Trương Xuân Hoàng, mã số sinh viên 067205000731. Hôm nay, em xin trình bày đề tài website bán điện thoại và phụ kiện AnhTraiStore, dưới sự hướng dẫn của thầy Nguyễn Ngọc Thạch. Website mô phỏng hoạt động mua sắm và quản lý bán hàng của một cửa hàng công nghệ.
+
+Slide 02 Bối cảnh và mục tiêu
+Đề tài xuất phát từ nhu cầu tìm hiểu cấu hình, so sánh giá và đặt mua thiết bị thuận tiện. Với cửa hàng, hệ thống giúp quản lý sản phẩm, tồn kho và đơn hàng trên cùng một nền tảng. Vì vậy, em tập trung xây dựng các chức năng phục vụ cả khách hàng và quản trị viên.
+
+Slide 03 Phạm vi hệ thống
+Khách hàng có thể tìm kiếm, so sánh sản phẩm, đặt hàng và theo dõi đơn. Ngoài ra còn có đánh giá, hậu mãi, chat trực tiếp và trợ lý AI. Quản trị viên quản lý sản phẩm, phiên bản, tồn kho, đơn hàng và các nội dung hỗ trợ. Mỗi vai trò được phân quyền, khách chỉ truy cập dữ liệu đơn hàng của mình.
+
+Slide 04 Kiến trúc tổng thể
+Hệ thống hoạt động theo mô hình client–server. Giao diện dùng HTML, CSS và JavaScript, gửi yêu cầu đến backend Node.js và Express. MySQL lưu dữ liệu nghiệp vụ. Socket.IO phục vụ chat trực tiếp, còn các dịch vụ ngoài hỗ trợ đăng nhập Google, gửi email, lưu ảnh và tư vấn bằng AI.
+
+Slide 05 Dữ liệu và xử lý đơn
+Mỗi sản phẩm có thể có nhiều phiên bản theo RAM, bộ nhớ và màu sắc, với mã SKU, giá và tồn kho riêng. Đơn hàng lưu thông tin mua và lịch sử trạng thái, còn sổ kho ghi số lượng trước và sau biến động. Máy chủ kiểm tra lại giá, coupon và tồn kho. Khi cập nhật kho, hệ thống dùng giao dịch và khóa dòng để tránh tồn kho âm.
+
+Slide 06 Trải nghiệm mua sắm
+Khách có thể tìm kiếm, lọc theo hãng, giá hoặc cấu hình. Trong trang chi tiết, khi đổi phiên bản, giá và tồn kho hiển thị cũng thay đổi tương ứng. Khách có thể so sánh tối đa bốn sản phẩm, sau đó thêm vào giỏ hoặc chọn Mua ngay để chuyển sang thanh toán.
+
+Slide 07 Đặt hàng và thanh toán
+Ở bước thanh toán, khách nhập địa chỉ, chọn cách giao và áp dụng coupon nếu đủ điều kiện. Phí giao tiêu chuẩn là ba mươi nghìn đồng, giao nhanh là năm mươi nghìn đồng. Đơn COD được tạo ở trạng thái chờ và trừ kho khi quản trị viên xác nhận. Với VNPay hoặc MoMo, kho được trừ khi xác nhận thanh toán mô phỏng. Hai phương thức này chưa phát sinh giao dịch tiền thật.
+
+Slide 08 Quản trị vận hành
+Dashboard giúp theo dõi đơn hàng, doanh thu và sản phẩm tồn thấp. Quản trị viên có thể cập nhật giá, kho theo từng phiên bản và xử lý đơn theo các bước từ chờ xác nhận đến đã giao. Khi chuyển sang đang giao, cần nhập đơn vị và mã vận đơn. Thông tin vận chuyển hiện được nhập thủ công, còn biến động kho được lưu để đối chiếu.
+
+Slide 09 Hỗ trợ và hậu mãi
+Chỉ khách đã nhận sản phẩm mới được đánh giá, mỗi tài khoản một lần cho mỗi sản phẩm. Phần hỏi đáp dành cho người đã đăng nhập, tách riêng với đánh giá. Khách có thể chat với quản trị viên hoặc hỏi trợ lý AI. Với đổi trả và bảo hành, khách gửi yêu cầu kèm ảnh để cửa hàng xử lý. Hệ thống chưa tự động hoàn tiền.
+
+Slide 10 Công nghệ và kiểm thử
+Các công nghệ chính gồm HTML, CSS, JavaScript, Node.js, Express và MySQL. Những tích hợp như Socket.IO, SMTP, Cloudinary và OpenAI API hỗ trợ chat, email, ảnh và AI. Dự án có kiểm thử hồi quy, kiểm thử HTTP với MySQL và quy trình CI. Các kiểm tra tập trung vào nghiệp vụ, phân quyền và tồn kho. Kiểm thử giao diện và realtime vẫn cần bổ sung.
+
+Slide 11 Kết quả và hướng phát triển
+Đề tài đã kết nối được quy trình mua hàng của khách với quản lý đơn và kho của cửa hàng, đồng thời bổ sung đánh giá, hậu mãi, chat và AI. Qua đó, em vận dụng kiến thức giao diện, cơ sở dữ liệu và xử lý nghiệp vụ. Hướng phát triển tiếp là tích hợp thanh toán thật, kết nối hãng vận chuyển, hoàn thiện hoàn tiền và mở rộng kiểm thử.
+
+Slide 12 Cảm ơn thầy và các bạn
+Phần trình bày của em đến đây là kết thúc. Em xin cảm ơn thầy Nguyễn Ngọc Thạch đã hướng dẫn, và cảm ơn thầy cùng các bạn đã lắng nghe. Em mong nhận được góp ý để hoàn thiện đề tài. Sau đây, em xin phép demo website.
