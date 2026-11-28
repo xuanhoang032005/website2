@@ -1054,8 +1054,8 @@ body.admin-shell .modal-body .gallery-empty i {
 .variant-row-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:7px; }
 .variant-default { display:flex; align-items:center; gap:7px; font-weight:600; color:var(--gray-700); cursor:pointer; }
 .variant-default input { accent-color:var(--primary); }
-.variant-grid { display:grid; grid-template-columns:minmax(58px,.58fr) minmax(66px,.68fr) minmax(150px,1.7fr) minmax(92px,1.1fr) minmax(100px,1.15fr) minmax(100px,1.15fr) minmax(58px,.62fr) minmax(76px,.85fr); gap:6px 7px; align-items:start; }
-.variant-grid .form-group { margin:0; }
+.variant-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; align-items:start; }
+.variant-grid .form-group { min-width:0; margin:0; }
 .variant-grid .form-label { font-size:.76rem; }
 .variant-color-field { min-width:0; }
 .variant-color-palette { display:flex; flex-wrap:nowrap; align-items:center; gap:4px; width:100%; min-height:32px; overflow-x:auto; padding:2px 1px 4px; scrollbar-width:thin; }
@@ -1739,6 +1739,14 @@ body.admin-shell .service-admin-controls :disabled { color: #526176; background:
 body.admin-shell select,
 body.admin-shell .modal-body select { border-radius: 12px; }
 
+/* Keep compact variant selectors and their arrows inside the grid cell. */
+body.admin-shell .modal-body .variant-grid select {
+    min-width: 0;
+    max-width: 100%;
+    padding-inline: 10px 32px;
+    font-size: 13px;
+}
+
 @supports (appearance: base-select) {
     body.admin-shell select:not([multiple]):not([size]),
     body.admin-shell select:not([multiple]):not([size])::picker(select) { appearance: base-select; }
@@ -1746,6 +1754,20 @@ body.admin-shell .modal-body select { border-radius: 12px; }
     body.admin-shell select:not([multiple]):not([size]) { align-items: center; gap: 10px; cursor: pointer; }
     body.admin-shell select::picker-icon { color: #64748b; transition: rotate .18s ease; }
     body.admin-shell select:open::picker-icon { rotate: 180deg; }
+    body.admin-shell .modal-body .variant-grid select {
+        position: relative;
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    body.admin-shell .variant-grid select::picker-icon {
+        position: absolute;
+        inset-inline-end: 12px;
+        top: 50%;
+        translate: 0 -50%;
+        line-height: 1;
+    }
     body.admin-shell select::picker(select) {
         max-inline-size: calc(100vw - 24px);
         max-block-size: min(320px, 45vh);
